@@ -856,7 +856,7 @@ export class Renderer {
     }
     if (p.muzzleT > 0) {
       const w = p.weapon();
-      const mx = w.kind === 'melee' ? 16 : (w.id === 'pistol' ? 30 : 34);
+      const mx = w.kind === 'melee' ? 16 : (w.id === 'pistol' ? 30 : 36);
       ctx.fillStyle = 'rgba(255,240,190,0.9)';
       ctx.beginPath();
       ctx.arc(mx, 0, w.id === 'smg' ? 6 : 4.4, 0, TAU);
@@ -908,23 +908,31 @@ export class Renderer {
   drawPlayerWeapon(ctx, w) {
     ctx.save();
     if (w.kind === 'melee') {
-      ctx.fillStyle = '#1b2422';
-      ctx.fillRect(3, -2.8, 9, 5.6);
-      ctx.fillStyle = '#dfe9e4';
+      ctx.fillStyle = '#0f1514';
+      ctx.fillRect(1, -2.6, 9.5, 5.2);
+      ctx.fillStyle = '#2f3b38';
+      ctx.fillRect(3.4, -2.6, 1.6, 5.2);
+      ctx.fillRect(6.2, -2.6, 1.6, 5.2);
+      ctx.fillStyle = '#3d4a46';
+      ctx.fillRect(10, -4.2, 2, 8.4);
+      ctx.fillStyle = '#c9d6d2';
       ctx.beginPath();
-      ctx.moveTo(11, -2.6);
-      ctx.lineTo(23.5, -1);
-      ctx.lineTo(25.5, 0);
-      ctx.lineTo(23.5, 1);
-      ctx.lineTo(11, 2.6);
+      ctx.moveTo(12, -3);
+      ctx.lineTo(20, -2.8);
+      ctx.lineTo(27, 0.6);
+      ctx.lineTo(19.5, 2.8);
+      ctx.lineTo(12, 3);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-      ctx.lineWidth = 0.8;
+      ctx.fillStyle = '#eef6f3';
       ctx.beginPath();
-      ctx.moveTo(12.5, -1.4);
-      ctx.lineTo(23, -0.5);
-      ctx.stroke();
+      ctx.moveTo(12.4, -2.5);
+      ctx.lineTo(20, -2.3);
+      ctx.lineTo(25.6, 0.3);
+      ctx.lineTo(19.5, 0.1);
+      ctx.lineTo(12.4, -0.2);
+      ctx.closePath();
+      ctx.fill();
     } else if (w.id === 'pistol') {
       ctx.fillStyle = '#2b3a35';
       ctx.fillRect(8, 2.4, 5.4, 6.6);
@@ -935,17 +943,28 @@ export class Renderer {
       ctx.fillStyle = '#d7eee3';
       ctx.fillRect(26.6, -1.8, 3, 3.6);
     } else {
-      ctx.fillStyle = '#1b2422';
-      ctx.fillRect(-3, -3, 9, 6);
-      ctx.fillStyle = '#243330';
-      ctx.fillRect(5, -3.8, 17, 7.6);
-      ctx.fillStyle = '#131b19';
-      ctx.fillRect(12, 3, 5.4, 8.4);
-      ctx.fillRect(20, -2.2, 14, 4.4);
-      ctx.fillStyle = '#3c514b';
-      ctx.fillRect(7, -5, 9, 1.6);
+      ctx.fillStyle = '#141c1a';
+      ctx.fillRect(-5, -2.6, 10, 5.2);
+      ctx.fillStyle = '#22302c';
+      ctx.fillRect(4, -3.4, 16, 6.8);
+      ctx.fillStyle = '#0f1614';
+      ctx.fillRect(7.4, 2.6, 4.6, 7.2);
+      ctx.beginPath();
+      ctx.moveTo(13.4, 3);
+      ctx.lineTo(18.4, 3);
+      ctx.lineTo(20.4, 11.4);
+      ctx.lineTo(15, 12.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#2c3d38';
+      ctx.fillRect(20, -2.8, 8.6, 5.6);
+      ctx.fillStyle = '#1a2422';
+      ctx.fillRect(28.6, -1.4, 7.4, 2.8);
+      ctx.fillStyle = '#3d4f49';
+      ctx.fillRect(6, -4.8, 15, 1.8);
+      ctx.fillRect(30.4, -3.6, 1.8, 2.4);
       ctx.fillStyle = '#d7eee3';
-      ctx.fillRect(31.4, -1.3, 3, 2.6);
+      ctx.fillRect(34.4, -1, 2.4, 2);
     }
     ctx.restore();
   }
@@ -1300,10 +1319,22 @@ export class Renderer {
       const near = dist(game.player.x, game.player.y, gd.x, gd.y) < 520;
       const seen = gd.state === 'alert' || near || opts.all;
       if (!seen) continue;
-      ctx.fillStyle = gd.state === 'alert' ? '#ff5d5d' : (near ? '#ff9a5d' : 'rgba(255,93,93,0.5)');
+      const alert = gd.state === 'alert';
+      const x = map.x(gd.x), y = map.y(gd.y);
+      const r = opts.dot * (alert ? 1.4 : 1.2);
+      ctx.save();
+      ctx.shadowColor = alert ? 'rgba(255,40,40,1)' : 'rgba(255,70,70,0.85)';
+      ctx.shadowBlur = opts.dot * (alert ? 5 : 3);
+      ctx.fillStyle = alert ? '#ff1f1f' : '#ff4a4a';
       ctx.beginPath();
-      ctx.arc(map.x(gd.x), map.y(gd.y), opts.dot, 0, TAU);
+      ctx.arc(x, y, r, 0, TAU);
       ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(255,205,205,0.85)';
+      ctx.lineWidth = Math.max(1, opts.dot * 0.28);
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.stroke();
     }
 
     const p = game.player;
@@ -1389,7 +1420,7 @@ export class Renderer {
     ctx.lineWidth = 1;
     ctx.strokeRect(map.ox + 0.5, map.oy + 0.5, map.mw - 1, map.mh - 1);
 
-    this.drawMapMarkers(ctx, game, map, { dot: Math.max(3, W / 200), line: 2, all: true });
+    this.drawMapMarkers(ctx, game, map, { dot: Math.max(4, W / 170), line: 2, all: true });
 
     ctx.fillStyle = 'rgba(255,190,92,0.8)';
     ctx.font = '600 13px ui-monospace, monospace';
