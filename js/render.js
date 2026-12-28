@@ -1217,68 +1217,183 @@ export class Renderer {
     ctx.restore();
   }
 
+  mapTransform(world, W, H, pad) {
+    const scale = Math.min((W - pad * 2) / (world.w * TS), (H - pad * 2) / (world.h * TS));
+    const mw = world.w * TS * scale, mh = world.h * TS * scale;
+    const ox = (W - mw) / 2, oy = (H - mh) / 2;
+    return {
+      mw, mh, ox, oy,
+      x: (wx) => ox + wx * scale,
+      y: (wy) => oy + wy * scale,
+      s: scale,
+    };
+  }
+
+  drawMapMarkers(ctx, game, map, opts) {
+    const { s } = map;
+    for (const o of game.objectives) {
+      if (o.done) continue;
+      const x = map.x(o.x), y = map.y(o.y), r = opts.dot * 1.6;
+      ctx.fillStyle = '#ffbe5c';
+      ctx.beginPath();
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x + r, y);
+      ctx.lineTo(x, y + r);
+      ctx.lineTo(x - r, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const z = game.extraction;
+    ctx.strokeStyle = game.extractionActive ? '#78ffb9' : 'rgba(140,160,150,0.55)';
+    ctx.lineWidth = opts.line;
+    ctx.setLineDash(game.extractionActive ? [] : [4, 3]);
+    ctx.strokeRect(map.x(z.x), map.y(z.y), z.w * s, z.h * s);
+    ctx.setLineDash([]);
+
+    for (const gd of game.guards) {
+      if (gd.dead) continue;
+      const near = dist(game.player.x, game.player.y, gd.x, gd.y) < 520;
+      const seen = gd.state === 'alert' || near || opts.all;
+      if (!seen) continue;
+      ctx.fillStyle = gd.state === 'alert' ? '#ff5d5d' : (near ? '#ff9a5d' : 'rgba(255,93,93,0.5)');
+      ctx.beginPath();
+      ctx.arc(map.x(gd.x), map.y(gd.y), opts.dot, 0, TAU);
+      ctx.fill();
+    }
+
+    const p = game.player;
+    ctx.save();
+    ctx.translate(map.x(p.x), map.y(p.y));
+    ctx.rotate(p.angle);
+    ctx.fillStyle = '#d7ffee';
+    ctx.shadowColor = 'rgba(120,255,185,0.9)';
+    ctx.shadowBlur = opts.dot * 3;
+    ctx.beginPath();
+    ctx.moveTo(opts.dot * 2.4, 0);
+    ctx.lineTo(-opts.dot * 1.6, -opts.dot * 1.6);
+    ctx.lineTo(-opts.dot * 0.7, 0);
+    ctx.lineTo(-opts.dot * 1.6, opts.dot * 1.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   drawMinimap(game) {
     const ctx = this.mctx;
     const W = this.mini.width, H = this.mini.height;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2;
+    const R = Math.min(W, H) / 2 - 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, TAU);
+    ctx.clip();
     ctx.fillStyle = '#050c0a';
     ctx.fillRect(0, 0, W, H);
-    if (!this.miniCache) return;
+    if (!this.miniCache) {
+      ctx.restore();
+      return;
+    }
     const world = game.world;
-    const s = Math.min(W / (world.w * 3), H / (world.h * 3));
-    const mw = world.w * 3 * s, mh = world.h * 3 * s;
-    const ox = (W - mw) / 2, oy = (H - mh) / 2;
-    ctx.globalAlpha = 0.9;
-    ctx.drawImage(this.miniCache, ox, oy, mw, mh);
-    ctx.globalAlpha = 1;
-    const toX = (x) => ox + (x / (world.w * TS)) * mw;
-    const toY = (y) => oy + (y / (world.h * TS)) * mh;
-
-    for (const o of game.objectives) {
-      if (o.done) continue;
-      ctx.fillStyle = '#ffbe5c';
-      ctx.fillRect(toX(o.x) - 3, toY(o.y) - 3, 6, 6);
-    }
-    {
-      const z = game.extraction;
-      ctx.strokeStyle = game.extractionActive ? '#78ffb9' : 'rgba(140,160,150,0.5)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(toX(z.x), toY(z.y), (z.w / (world.w * TS)) * mw, (z.h / (world.h * TS)) * mh);
-    }
-    for (const gd of game.guards) {
-      if (gd.dead) continue;
-      const visible = gd.state === 'alert' || dist(game.player.x, game.player.y, gd.x, gd.y) < 520;
-      if (!visible) continue;
-      ctx.fillStyle = gd.state === 'alert' ? '#ff5d5d' : '#ffbe5c';
-      ctx.beginPath();
-      ctx.arc(toX(gd.x), toY(gd.y), 2.6, 0, TAU);
-      ctx.fill();
-    }
-    ctx.save();
-    ctx.fillStyle = 'rgba(255,190,92,0.85)';
-    ctx.font = '600 11px ui-monospace, monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('N', 6, 14);
-    ctx.beginPath();
-    ctx.moveTo(20, 9);
-    ctx.lineTo(16, 17);
-    ctx.lineTo(24, 17);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
     const p = game.player;
-    ctx.save();
-    ctx.translate(toX(p.x), toY(p.y));
-    ctx.rotate(p.angle);
-    ctx.fillStyle = '#d7ffee';
-    ctx.beginPath();
-    ctx.moveTo(6, 0);
-    ctx.lineTo(-4, -4);
-    ctx.lineTo(-4, 4);
-    ctx.closePath();
-    ctx.fill();
+    const scale = (2 * R) / (30 * TS);
+    const wpx = world.w * TS * scale, hpx = world.h * TS * scale;
+    const band = R * 0.36;
+    const ox = clamp(cx - p.x * scale, 2 * R - wpx - band, band);
+    const oy = clamp(cy - p.y * scale, 2 * R - hpx - band, band);
+    const map = {
+      ox, oy, mw: wpx, mh: hpx, s: scale,
+      x: (wx) => ox + wx * scale,
+      y: (wy) => oy + wy * scale,
+    };
+    ctx.globalAlpha = 0.92;
+    ctx.drawImage(this.miniCache, ox, oy, wpx, hpx);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(125,255,178,0.18)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(ox + 0.5, oy + 0.5, wpx - 1, hpx - 1);
+    this.drawMapMarkers(ctx, game, map, { dot: 4.2, line: 1.6, all: false });
+
+    const ring = R - 11;
+    const edge = (wx, wy, color) => {
+      const dx = map.x(wx) - cx, dy = map.y(wy) - cy;
+      const d = Math.hypot(dx, dy);
+      if (d <= ring) return;
+      const a = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.translate(cx + Math.cos(a) * ring, cy + Math.sin(a) * ring);
+      ctx.rotate(a);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(6, 0);
+      ctx.lineTo(-4, -4);
+      ctx.lineTo(-4, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+    for (const o of game.objectives) if (!o.done) edge(o.x, o.y, 'rgba(255,190,92,0.95)');
+    if (!game.extractionActive) edge(game.extraction.x + game.extraction.w / 2, game.extraction.y + game.extraction.h / 2, 'rgba(120,255,185,0.6)');
+
+    const g = ctx.createRadialGradient(cx, cy, R * 0.66, cx, cy, R);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(0,0,0,0.62)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = 'rgba(255,190,92,0.85)';
+    ctx.font = '600 14px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('N', cx, cy - R + 16);
+    ctx.fillRect(cx - 0.5, cy - R + 26, 1, 6);
     ctx.restore();
+  }
+
+  drawBigMap(game, canvas) {
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#040a08';
+    ctx.fillRect(0, 0, W, H);
+    if (!this.miniCache || !game.world) return;
+    const world = game.world;
+    const map = this.mapTransform(world, W, H, 26);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(map.ox - 8, map.oy - 8, map.mw + 16, map.mh + 16);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(this.miniCache, map.ox, map.oy, map.mw, map.mh);
+    ctx.imageSmoothingEnabled = true;
+
+    ctx.strokeStyle = 'rgba(120,255,185,0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let tx = 0; tx <= world.w; tx += 10) {
+      const x = Math.round(map.x(tx * TS)) + 0.5;
+      ctx.moveTo(x, map.oy);
+      ctx.lineTo(x, map.oy + map.mh);
+    }
+    for (let ty = 0; ty <= world.h; ty += 10) {
+      const y = Math.round(map.y(ty * TS)) + 0.5;
+      ctx.moveTo(map.ox, y);
+      ctx.lineTo(map.ox + map.mw, y);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(120,255,185,0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(map.ox + 0.5, map.oy + 0.5, map.mw - 1, map.mh - 1);
+
+    this.drawMapMarkers(ctx, game, map, { dot: Math.max(3, W / 200), line: 2, all: true });
+
+    ctx.fillStyle = 'rgba(255,190,92,0.8)';
+    ctx.font = '600 13px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('N', map.ox + map.mw / 2, map.oy - 14);
   }
 }

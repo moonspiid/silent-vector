@@ -104,12 +104,31 @@ function updateMusicLabel() {
   if (b) b.textContent = sound.musicMuted ? 'MUSIC: OFF' : 'MUSIC: ON';
 }
 
+const mapOverlay = document.getElementById('mapOverlay');
+if (game.touch) {
+  document.getElementById('minimapLabel').textContent = 'TACMAP';
+  document.getElementById('mapHint').textContent = 'TAP TO CLOSE';
+}
+const bigMap = document.getElementById('bigmap');
+
+function renderBigMap() {
+  if (!game.mapOpen || !game.world) return;
+  document.getElementById('mapTitle').textContent = `TACMAP — ${LEVELS[pendingIndex].name}`;
+  game.renderer.drawBigMap(game, bigMap);
+}
+
 game.setCallbacks({
+  onMap: (open) => {
+    mapOverlay.classList.toggle('hidden', !open);
+    if (open) renderBigMap();
+  },
   onPause: (paused) => {
+    if (paused && game.mapOpen) game.toggleMap();
     if (paused) show('pause');
     else show(null);
   },
   onWin: (stats) => {
+    if (game.mapOpen) game.toggleMap();
     if (pendingIndex + 1 > unlocked && pendingIndex + 1 < LEVELS.length) {
       unlocked = pendingIndex + 1;
       saveProgress();
@@ -126,6 +145,7 @@ game.setCallbacks({
     show('win');
   },
   onLose: () => {
+    if (game.mapOpen) game.toggleMap();
     document.getElementById('failText').textContent =
       `VECTOR was neutralized in ${LEVELS[pendingIndex].name}. The enemy is at maximum alert.`;
     show('fail');
@@ -156,6 +176,25 @@ updateMusicLabel();
     updateMusicLabel();
   }
 });
+
+document.getElementById('minimapWrap').addEventListener('click', (e) => {
+  e.stopPropagation();
+  game.toggleMap();
+});
+document.getElementById('minimapWrap').addEventListener('keydown', (e) => {
+  if (e.code === 'Enter' || e.code === 'Space') {
+    e.preventDefault();
+    game.toggleMap();
+  }
+});
+document.getElementById('mapClose').addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (game.mapOpen) game.toggleMap();
+});
+mapOverlay.addEventListener('click', (e) => {
+  if (e.target === mapOverlay && game.mapOpen) game.toggleMap();
+});
+window.addEventListener('resize', () => { if (game.mapOpen) renderBigMap(); });
 
 const missionPanel = document.getElementById('missionPanel');
 document.getElementById('missionHeader').addEventListener('click', (e) => {

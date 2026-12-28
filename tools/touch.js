@@ -214,6 +214,24 @@ function check(name, ok, detail = '') {
   check('menus fit the phone without scrolling', fits.help <= 0 && fits.brief <= 0, JSON.stringify(fits));
   check('title portrait has its beacon light', fits.titleBeacon);
 
+  const miniTap = await page.evaluate(() => {
+    const r = document.getElementById('minimap').getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: Math.round(r.width), round: getComputedStyle(document.getElementById('minimap')).borderRadius };
+  });
+  await page.touchscreen.tap(miniTap.x, miniTap.y);
+  await sleep(350);
+  const mapState = await page.evaluate(() => ({
+    open: window.__GAME__.mapOpen,
+    visible: !document.getElementById('mapOverlay').classList.contains('hidden'),
+    fits: (() => { const r = document.getElementById('mapPanel').getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight + 1 && r.left >= 0 && r.right <= window.innerWidth + 1; })(),
+  }));
+  check('tapping the round minimap opens the map', miniTap.round === '50%' && mapState.open && mapState.visible,
+    `size=${miniTap.w} radius=${miniTap.round}`);
+  check('the map panel fits the phone', mapState.fits);
+  await page.screenshot({ path: path.join(__dirname, 'shots', 'touch-map.png') });
+  await page.evaluate(() => window.__GAME__.toggleMap());
+  await sleep(200);
+
   await page.screenshot({ path: path.join(__dirname, 'shots', 'touch.png') });
   check('no runtime errors', errors.length === 0, errors.join(' | '));
 

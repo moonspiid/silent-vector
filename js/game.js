@@ -52,6 +52,7 @@ export class Game {
     this.stats = this.freshStats();
     this.cb = {};
     this.overview = new URLSearchParams(window.location.search).has('overview');
+    this.mapOpen = false;
     this._hudDirty = true;
     this._toastTimer = null;
     this._alertOn = false;
@@ -79,7 +80,12 @@ export class Game {
       this.keys.add(e.code);
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
       if (e.code === 'Escape') {
-        this.togglePause();
+        if (this.mapOpen) this.toggleMap();
+        else this.togglePause();
+        return;
+      }
+      if (e.code === 'KeyT') {
+        this.toggleMap();
         return;
       }
       if (e.code === 'KeyM') {
@@ -133,6 +139,14 @@ export class Game {
     this.player.fireCd = Math.max(this.player.fireCd, 0.2);
     this.sound.click();
     this._hudDirty = true;
+  }
+
+  toggleMap() {
+    if (this.state !== 'playing' && !this.mapOpen) return;
+    this.mapOpen = !this.mapOpen;
+    this.keys.clear();
+    this.mouse.down = false;
+    this.cb.onMap && this.cb.onMap(this.mapOpen);
   }
 
   togglePause() {
@@ -206,6 +220,7 @@ export class Game {
   }
 
   stop() {
+    this.mapOpen = false;
     this.state = 'title';
     this.el.hud.classList.add('hidden');
   }
@@ -216,7 +231,7 @@ export class Game {
       if (ui) ui.classList.toggle('hidden', this.state !== 'playing');
     }
     this.frameNo++;
-    if (this.state === 'playing') this.update(dt);
+    if (this.state === 'playing' && !this.mapOpen) this.update(dt);
     // Menus blur the frozen canvas, so there is nothing to redraw while paused.
     if (this.world && (this.state === 'playing' || this.overview)) this.renderer.render(this);
   }

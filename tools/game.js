@@ -264,6 +264,49 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     requestAnimationFrame(tick);
   }));
   check('renders above 40 fps in combat', fpsCombat >= 40, 'fps=' + fpsCombat);
+
+  const miniShape = await page.evaluate(() => {
+    const s = getComputedStyle(document.getElementById('minimap'));
+    return { radius: s.borderRadius, w: parseFloat(s.width), h: parseFloat(s.height) };
+  });
+  check('minimap is round', miniShape.radius === '50%' && Math.abs(miniShape.w - miniShape.h) < 1,
+    `${miniShape.w}x${miniShape.h} r=${miniShape.radius}`);
+
+  await page.click('#minimapWrap');
+  await sleep(300);
+  const mapOpen = await page.evaluate(() => {
+    const c = document.getElementById('bigmap');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let lit = 0;
+    for (let i = 0; i < d.length; i += 4 * 89) if (d[i] + d[i + 1] + d[i + 2] > 40) lit++;
+    return {
+      open: window.__GAME__.mapOpen,
+      visible: !document.getElementById('mapOverlay').classList.contains('hidden'),
+      title: document.getElementById('mapTitle').textContent,
+      lit,
+      frozen: window.__GAME__.time,
+    };
+  });
+  check('clicking the minimap opens the big map', mapOpen.open && mapOpen.visible && mapOpen.lit > 500,
+    `painted=${mapOpen.lit} title=${mapOpen.title}`);
+  await sleep(400);
+  const frozen = await page.evaluate(() => window.__GAME__.time);
+  check('the run is frozen while the map is open', Math.abs(frozen - mapOpen.frozen) < 0.001,
+    `dt=${(frozen - mapOpen.frozen).toFixed(3)}`);
+
+  await page.keyboard.press('Escape');
+  await sleep(250);
+  check('Esc closes the big map and resumes', await page.evaluate(() =>
+    !window.__GAME__.mapOpen && document.getElementById('mapOverlay').classList.contains('hidden')));
+
+  await page.keyboard.press('KeyT');
+  await sleep(250);
+  const viaKey = await page.evaluate(() => window.__GAME__.mapOpen);
+  await page.click('#mapClose');
+  await sleep(250);
+  check('T toggles the map and CLOSE dismisses it', viaKey && await page.evaluate(() =>
+    !window.__GAME__.mapOpen && document.getElementById('mapOverlay').classList.contains('hidden')));
+
   check('no runtime errors after play', errors.length === 0, errors.join(' | '));
 
   await browser.close();

@@ -75,9 +75,9 @@
       <div id="objectiveList"></div>
     </div>
 
-    <div id="minimapWrap">
-      <canvas id="minimap" width="432" height="330"></canvas>
-      <div id="minimapLabel">TACMAP</div>
+    <div id="minimapWrap" role="button" tabindex="0" aria-label="Open the tactical map" title="Open the tactical map (T)">
+      <canvas id="minimap" width="360" height="360"></canvas>
+      <div id="minimapLabel">TACMAP · T</div>
     </div>
 
     <div id="bottomLeft">
@@ -263,6 +263,24 @@
     </div>
   </div>
 </div>
+
+  <!-- TACTICAL MAP -->
+  <div id="mapOverlay" class="hidden">
+    <div id="mapPanel">
+      <div id="mapHead">
+        <span id="mapTitle">TACMAP</span>
+        <span id="mapHint">T / ESC TO CLOSE</span>
+      </div>
+      <canvas id="bigmap" width="1180" height="720"></canvas>
+      <div id="mapFoot">
+        <span class="mapKey"><i class="kObj"></i>OBJECTIVE</span>
+        <span class="mapKey"><i class="kExit"></i>EXTRACTION</span>
+        <span class="mapKey"><i class="kEnemy"></i>ENEMY</span>
+        <span class="mapKey"><i class="kYou"></i>VECTOR</span>
+        <button id="mapClose" type="button">CLOSE</button>
+      </div>
+    </div>
+  </div>
 
 <script type="module" src="js/main.js"></script>
 </body>

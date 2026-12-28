@@ -58,9 +58,29 @@ canvas#game.touch{cursor:default;}
 #reloadBar{height:3px;margin-top:6px;background:rgba(255,255,255,.07);position:relative;overflow:hidden;}
 #reloadFill{position:absolute;inset:0;width:0;background:var(--amber);}
 
-#minimapWrap{position:absolute;right:16px;top:16px;padding:6px;background:rgba(5,12,10,.80);border:1px solid var(--line);}
-#minimap{display:block;width:216px;height:165px;image-rendering:pixelated;opacity:.92;}
-#minimapLabel{font-size:9px;color:var(--muted);letter-spacing:.24em;padding:4px 2px 0;text-align:right;}
+#minimapWrap{position:absolute;right:18px;top:18px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;outline:none;pointer-events:auto;-webkit-tap-highlight-color:transparent;}
+#minimap{display:block;width:176px;height:176px;border-radius:50%;border:1px solid var(--line);background:#050c0a;image-rendering:pixelated;opacity:.95;
+  box-shadow:0 0 0 5px rgba(5,12,10,.72),0 8px 22px rgba(0,0,0,.5);transition:border-color .15s,box-shadow .15s,transform .15s;}
+#minimapWrap:hover #minimap,#minimapWrap:focus-visible #minimap{border-color:rgba(255,190,92,.65);box-shadow:0 0 0 5px rgba(5,12,10,.72),0 0 18px rgba(255,190,92,.28);}
+#minimapWrap:active #minimap{transform:scale(.97);}
+#minimapLabel{font-size:9px;color:var(--muted);letter-spacing:.24em;text-align:center;}
+
+#mapOverlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:2vmin;background:rgba(3,8,7,.985);}
+#mapPanel{width:min(1180px,96vw,calc((100vh - 104px) * 1.64));display:flex;flex-direction:column;gap:8px;padding:12px 14px 10px;
+  background:rgba(5,12,10,.97);border:1px solid var(--line);box-shadow:0 24px 80px rgba(0,0,0,.65);}
+#mapHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:11px;letter-spacing:.28em;color:var(--amber);}
+#mapHint{font-size:9px;letter-spacing:.18em;color:var(--muted);}
+#bigmap{display:block;width:100%;height:auto;image-rendering:pixelated;background:#040a08;border:1px solid rgba(125,255,178,.12);}
+#mapFoot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:9px;letter-spacing:.18em;color:var(--muted);}
+.mapKey{display:flex;align-items:center;gap:6px;}
+.mapKey i{display:block;width:8px;height:8px;}
+.kObj{background:var(--amber);transform:rotate(45deg);}
+.kExit{border:1px solid var(--accent);}
+.kEnemy{background:#ff5d5d;border-radius:50%;}
+.kYou{background:#d7ffee;clip-path:polygon(100% 50%,0 0,28% 50%,0 100%);}
+#mapClose{margin-left:auto;padding:8px 16px;font:inherit;font-size:10px;letter-spacing:.24em;color:var(--accent);
+  background:transparent;border:1px solid rgba(125,255,178,.45);cursor:pointer;}
+#mapClose:hover{background:rgba(125,255,178,.12);}
 
 #alertBanner{
   position:absolute;left:50%;top:96px;transform:translateX(-50%);
@@ -243,9 +263,9 @@ canvas#game,#touchUI{touch-action:none;}
   background:linear-gradient(180deg,rgba(6,14,12,.66),rgba(6,14,12,.42));
 }
 .touch-ui #missionName{font-size:9.5px;letter-spacing:.16em;}
-.touch-ui #minimap{width:108px;height:82px;}
-.touch-ui #minimapWrap{right:10px;top:10px;padding:4px;}
-.touch-ui #minimapLabel{font-size:7px;padding-top:2px;}
+.touch-ui #minimap{width:112px;height:112px;}
+.touch-ui #minimapWrap{right:10px;top:10px;}
+.touch-ui #minimapLabel{font-size:7px;}
 .touch-ui #controlsHint{display:none;}
 .touch-ui #bottomLeft{left:10px;bottom:10px;min-width:0;width:58%;}
 .touch-ui #ammo{font-size:22px;}
@@ -297,9 +317,11 @@ html.touch-ui.portrait #rotateHint{display:flex;}
 @media (max-width:820px){
   #missionPanel{max-width:196px;font-size:9.5px;padding:8px 10px 9px;left:10px;top:10px;}
   #missionName{font-size:9.5px;letter-spacing:.16em;}
-  #minimap{width:108px;height:82px;}
-  #minimapWrap{right:10px;top:10px;padding:4px;}
-  #minimapLabel{font-size:7px;padding-top:2px;}
+  #minimap{width:104px;height:104px;}
+  #minimapWrap{right:10px;top:10px;}
+  #minimapLabel{font-size:7px;}
+  #mapFoot{gap:10px;}
+  #mapClose{padding:6px 12px;}
   #controlsHint{display:none;}
   #bottomLeft{left:10px;bottom:10px;min-width:0;width:62%;}
   #ammo{font-size:22px;}
@@ -330,17 +352,18 @@ html.touch-ui.portrait #rotateHint{display:flex;}
 
 /* in-game agent stance panel (left edge) */
 #stancePanel{
-  position:absolute;left:10px;top:50%;transform:translateY(-50%);
-  display:flex;flex-direction:column;align-items:center;gap:4px;
-  padding:7px 8px 6px;border:1px solid var(--line);border-radius:4px;
-  background:rgba(6,14,12,.62);pointer-events:none;
+  position:absolute;left:16px;top:50%;transform:translateY(-50%);
+  width:78px;height:78px;border-radius:50%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  border:1px solid var(--line);background:rgba(5,12,10,.78);
+  box-shadow:0 0 0 4px rgba(5,12,10,.55);pointer-events:none;
 }
-#stancePanel svg{width:24px;height:34px;display:block;overflow:visible;}
+#stancePanel svg{width:26px;height:33px;display:block;overflow:visible;}
 #stancePanel .st-figure{fill:none;stroke:#93a89d;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;}
 #stancePanel .st-crouch{display:none;}
 #stancePanel[data-stance="crouched"] .st-stand{display:none;}
 #stancePanel[data-stance="crouched"] .st-crouch{display:block;}
-#stanceLabel{font-family:var(--mono);font-size:7.5px;letter-spacing:.18em;color:var(--muted);}
+#stanceLabel{font-family:var(--mono);font-size:6.5px;letter-spacing:.12em;color:var(--muted);}
 #stancePanel[data-stance="crouched"] .st-figure,
 #stancePanel[data-stance="crouched"] #stanceLabel{stroke:var(--accent);color:var(--accent);}
 #stancePanel[data-stance="crouched"] #stanceLabel{stroke:none;}
