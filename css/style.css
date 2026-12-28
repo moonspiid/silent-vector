@@ -353,23 +353,19 @@ html.touch-ui.portrait #rotateHint{display:flex;}
 /* in-game agent stance panel (left edge) */
 #stancePanel{
   position:absolute;left:16px;top:50%;transform:translateY(-50%);
-  width:78px;height:78px;border-radius:50%;
+  width:86px;height:86px;border-radius:50%;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
   border:1px solid var(--line);background:rgba(5,12,10,.78);
   box-shadow:0 0 0 4px rgba(5,12,10,.55);pointer-events:none;
+  --st:#93a89d;
 }
-#stancePanel svg{width:26px;height:33px;display:block;overflow:visible;}
-#stancePanel .st-figure{fill:none;stroke:#93a89d;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;}
+#stancePanel[data-stance="crouched"]{--st:var(--accent);}
+#stancePanel[data-stance="running"]{--st:var(--amber);}
+#stancePanel[data-stance="down"]{--st:var(--red);}
+#stancePanel svg{width:33px;height:41px;display:block;overflow:visible;}
+#stancePanel .st-figure{fill:none;stroke:var(--st);stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round;}
+#stancePanel .st-visor,#stancePanel .st-dot{fill:var(--st);stroke:none;}
 #stancePanel .st-crouch{display:none;}
 #stancePanel[data-stance="crouched"] .st-stand{display:none;}
 #stancePanel[data-stance="crouched"] .st-crouch{display:block;}
-#stanceLabel{font-family:var(--mono);font-size:6.5px;letter-spacing:.12em;color:var(--muted);}
-#stancePanel[data-stance="crouched"] .st-figure,
-#stancePanel[data-stance="crouched"] #stanceLabel{stroke:var(--accent);color:var(--accent);}
-#stancePanel[data-stance="crouched"] #stanceLabel{stroke:none;}
-#stancePanel[data-stance="running"] .st-figure,
-#stancePanel[data-stance="running"] #stanceLabel{stroke:var(--amber);color:var(--amber);}
-#stancePanel[data-stance="running"] #stanceLabel{stroke:none;}
-#stancePanel[data-stance="down"] .st-figure,
-#stancePanel[data-stance="down"] #stanceLabel{stroke:var(--red);color:var(--red);}
-#stancePanel[data-stance="down"] #stanceLabel{stroke:none;}
+#stanceLabel{font-family:var(--mono);font-size:6.5px;letter-spacing:.12em;color:var(--st);}
