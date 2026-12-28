@@ -37,6 +37,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const cards = await page.evaluate(() => document.querySelectorAll('.missionCard').length);
   check('six operation cards', cards === 6, 'count=' + cards);
 
+  let prevGuards = 0;
   for (let i = 0; i < levelInfo.length; i++) {
     const lv = levelInfo[i];
     if (i > 0) {
@@ -63,14 +64,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         musicOn: !!g.sound.music,
         startSolid: g.world.solidAt(g.player.x, g.player.y),
         objSolid: g.objectives.filter((o) => g.world.solidAt(o.x, o.y)).length,
+        badGuards: g.guards.filter((gd) => g.world.solidAt(gd.x, gd.y)).length,
       };
     });
     const expectedTrack = i === 0 ? 'mission.mp3' : 'stage' + (i + 1) + '.mp3';
     check(`${lv.code} loads`, info.state === 'playing' && info.w === lv.w && info.h === lv.h, JSON.stringify({ state: info.state, w: info.w, h: info.h }));
     check(`${lv.code} objectives`, info.objectives === lv.objectives, `${info.objectives}/${lv.objectives}`);
-    check(`${lv.code} guards`, info.guards === lv.guards, `${info.guards}/${lv.guards}`);
+    const expectedGuards = lv.guards + i * 6;
+    check(`${lv.code} guards`, info.guards === expectedGuards, `${info.guards}/${expectedGuards}`);
+    if (i > 0) check(`${lv.code} adds a garrison over the previous stage`, info.guards > prevGuards, `${prevGuards} -> ${info.guards}`);
+    prevGuards = info.guards;
     check(`${lv.code} name on HUD`, info.name === lv.name, info.name);
     check(`${lv.code} player not inside a wall`, !info.startSolid);
+    check(`${lv.code} soldiers stand on open floor`, info.badGuards === 0, 'bad=' + info.badGuards);
     check(`${lv.code} objectives stand on open floor`, info.objSolid === 0, 'solid=' + info.objSolid);
     check(`${lv.code} music track`, info.track.endsWith(expectedTrack) && info.musicOn, info.track.split('/').pop());
   }

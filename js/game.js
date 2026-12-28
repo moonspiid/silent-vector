@@ -4,6 +4,8 @@ import { Bullet, Guard, Particle, Pickup, Player } from './entities.js';
 import { Renderer } from './render.js';
 import { clamp, dist, formatTime } from './util.js';
 
+const GARRISON_PER_STAGE = 6;
+
 export class Game {
   constructor(opts) {
     this.canvas = opts.canvas;
@@ -159,6 +161,53 @@ export class Game {
     }
   }
 
+  garrison(level, levelIndex) {
+    const count = levelIndex * GARRISON_PER_STAGE;
+    if (count <= 0) return [];
+    const world = this.world;
+    const start = level.playerStart;
+    const open = [];
+    const seen = new Uint8Array(world.w * world.h);
+    const queue = [[start.x, start.y]];
+    seen[start.y * world.w + start.x] = 1;
+    while (queue.length) {
+      const [x, y] = queue.pop();
+      if (!world.walkableTile(x, y)) continue;
+      open.push([x, y]);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= world.w || ny >= world.h) continue;
+        const k = ny * world.w + nx;
+        if (seen[k]) continue;
+        seen[k] = 1;
+        queue.push([nx, ny]);
+      }
+    }
+    const far = open.filter(([x, y]) => Math.abs(x - start.x) + Math.abs(y - start.y) > 16);
+    const spots = [];
+    const types = ['pistol', 'rifle', 'smg'];
+    for (let i = 0; i < count && far.length; i++) {
+      let pick = null;
+      for (let tries = 0; tries < 60 && !pick; tries++) {
+        const cand = far[(Math.random() * far.length) | 0];
+        if (spots.some(([x, y]) => Math.abs(x - cand[0]) + Math.abs(y - cand[1]) < 3)) continue;
+        pick = cand;
+      }
+      if (!pick) break;
+      spots.push(pick);
+    }
+    return spots.map(([tx, ty], i) => {
+      const gd = new Guard(tx, ty, {
+        x: tx,
+        y: ty,
+        face: ((Math.random() * 4) | 0) * 90,
+        type: types[i % types.length],
+      });
+      gd.idx = level.guards.length + i;
+      return gd;
+    });
+  }
+
   start(levelIndex) {
     const level = LEVELS[levelIndex];
     this.levelIndex = levelIndex;
@@ -175,6 +224,7 @@ export class Game {
       if (gd.patrol) gd.pathIdx = 1 % gd.patrol.length;
       return gd;
     });
+    this.guards.push(...this.garrison(level, levelIndex));
     this.bullets = [];
     this.particles = [];
     this.pickups = level.pickups.map((p) => new Pickup(p.type, (p.x + 0.5) * TS, (p.y + 0.5) * TS));
