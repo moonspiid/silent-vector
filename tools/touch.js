@@ -221,4 +221,4 @@ function check(name, ok, detail = '') {
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
   if (failed.length) process.exitCode = 1;
-})().catch((e) => { console.error('TEST CRASH', e); process.exit(1); });
+})().catch((e) => { console.error('CHECK CRASH', e); process.exit(1); });

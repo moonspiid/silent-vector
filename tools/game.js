@@ -271,6 +271,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
   if (failed.length) process.exitCode = 1;
 })().catch((e) => {
-  console.error('TEST CRASH', e);
+  console.error('CHECK CRASH', e);
   process.exit(1);
 });

@@ -45,7 +45,7 @@ python3 -m http.server 12000
 ```
 
 Then open <http://localhost:12000/>. Add `?unlock` to the URL to unlock every
-operation (handy for testing a specific mission).
+operation (handy for trying a specific mission).
 
 ## Controls
 
@@ -128,16 +128,17 @@ Copyright © 2026 [moonspiid](https://twitter.com/moonspiid).
   light occlusion and vision cones computed by raycasting.
 - Pre-rendered map, real-time HUD and minimap.
 
-## Test tools
+## Verification scripts
 
-End-to-end tests drive Chromium through `puppeteer-core`:
+End-to-end checks drive Chromium through `puppeteer-core`:
 
 ```bash
 npm i puppeteer-core
-NODE_PATH=./node_modules node tools/test_game.js   # full run, 27 checks
-NODE_PATH=./node_modules node tools/test_ai.js     # noise, alarm, chase, A*
-NODE_PATH=./node_modules node tools/test_touch.js  # touch, landscape, auto-aim
-NODE_PATH=./node_modules node tools/test_audio.js  # every sound produces signal
+NODE_PATH=./node_modules node tools/game.js    # full run, 27 checks
+NODE_PATH=./node_modules node tools/ai.js      # noise, alarm, chase, A*
+NODE_PATH=./node_modules node tools/touch.js   # touch, landscape, auto-aim
+NODE_PATH=./node_modules node tools/audio.js   # every sound produces signal
+NODE_PATH=./node_modules node tools/stages.js  # every operation loads
 ```
 
-`tools/shots.js` regenerates the screenshots in `tools/shots/`.
+`tools/shots.js` regenerates screenshots into `tools/shots/` (git-ignored).
