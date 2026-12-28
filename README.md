@@ -60,13 +60,15 @@ operation (handy for trying a specific mission).
 | Sprint (loud) | Shift |
 | Crouch (quiet) | Ctrl or C |
 | Mute | M |
-| Tactical map | T, or click the round minimap |
+| Tactical map | T, or click the minimap |
 | Pause | Esc |
 
-The round minimap in the top right is zoomed on VECTOR and always clickable:
+The minimap in the top right shows the whole floor and is always clickable:
 tap or click it (or press `T`) to open the tactical map full screen, with the
 objectives, the extraction zone and the enemies. `T`, `Esc`, the CLOSE button
 or a click outside the panel brings you back, and the run is frozen meanwhile.
+The badge on the left is the agent silhouette: upright, crouched, running or
+down, tinted with the stance colour.
 
 On phone the game is **landscape only**: if the screen is in portrait, a
 "ROTATE YOUR PHONE" screen appears. The GO LANDSCAPE button enters fullscreen

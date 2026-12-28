@@ -225,7 +225,7 @@ function check(name, ok, detail = '') {
     visible: !document.getElementById('mapOverlay').classList.contains('hidden'),
     fits: (() => { const r = document.getElementById('mapPanel').getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight + 1 && r.left >= 0 && r.right <= window.innerWidth + 1; })(),
   }));
-  check('tapping the round minimap opens the map', miniTap.round === '50%' && mapState.open && mapState.visible,
+  check('tapping the minimap opens the map', (miniTap.round === '0px' || miniTap.round === '') && mapState.open && mapState.visible,
     `size=${miniTap.w} radius=${miniTap.round}`);
   check('the map panel fits the phone', mapState.fits);
   await page.screenshot({ path: path.join(__dirname, 'shots', 'touch-map.png') });

@@ -807,10 +807,7 @@ export class Renderer {
     ctx.beginPath();
     ctx.arc(-9 * cr, 0, 5, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#1d2624';
-    ctx.fillRect(8, -2.2, 20, 4.4);
-    ctx.fillStyle = '#d7eee3';
-    ctx.fillRect(22, -1.6, 7, 3.2);
+    this.drawPlayerWeapon(ctx, p.weapon());
     ctx.fillStyle = '#2f6b57';
     ctx.beginPath();
     ctx.ellipse(0, 0, 11.5 * cr, 10 * cr, 0, 0, TAU);
@@ -858,9 +855,11 @@ export class Renderer {
       ctx.stroke();
     }
     if (p.muzzleT > 0) {
+      const w = p.weapon();
+      const mx = w.kind === 'melee' ? 16 : (w.id === 'pistol' ? 30 : 34);
       ctx.fillStyle = 'rgba(255,240,190,0.9)';
       ctx.beginPath();
-      ctx.arc(28, 0, 5, 0, TAU);
+      ctx.arc(mx, 0, w.id === 'smg' ? 6 : 4.4, 0, TAU);
       ctx.fill();
     }
     ctx.restore();
@@ -904,6 +903,51 @@ export class Renderer {
         ctx.restore();
       }
     }
+  }
+
+  drawPlayerWeapon(ctx, w) {
+    ctx.save();
+    if (w.kind === 'melee') {
+      ctx.fillStyle = '#1b2422';
+      ctx.fillRect(3, -2.8, 9, 5.6);
+      ctx.fillStyle = '#dfe9e4';
+      ctx.beginPath();
+      ctx.moveTo(11, -2.6);
+      ctx.lineTo(23.5, -1);
+      ctx.lineTo(25.5, 0);
+      ctx.lineTo(23.5, 1);
+      ctx.lineTo(11, 2.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(12.5, -1.4);
+      ctx.lineTo(23, -0.5);
+      ctx.stroke();
+    } else if (w.id === 'pistol') {
+      ctx.fillStyle = '#2b3a35';
+      ctx.fillRect(8, 2.4, 5.4, 6.6);
+      ctx.fillStyle = '#1d2624';
+      ctx.fillRect(7, -3.2, 12, 6.4);
+      ctx.fillStyle = '#131b19';
+      ctx.fillRect(18.6, -4, 10.6, 8);
+      ctx.fillStyle = '#d7eee3';
+      ctx.fillRect(26.6, -1.8, 3, 3.6);
+    } else {
+      ctx.fillStyle = '#1b2422';
+      ctx.fillRect(-3, -3, 9, 6);
+      ctx.fillStyle = '#243330';
+      ctx.fillRect(5, -3.8, 17, 7.6);
+      ctx.fillStyle = '#131b19';
+      ctx.fillRect(12, 3, 5.4, 8.4);
+      ctx.fillRect(20, -2.2, 14, 4.4);
+      ctx.fillStyle = '#3c514b';
+      ctx.fillRect(7, -5, 9, 1.6);
+      ctx.fillStyle = '#d7eee3';
+      ctx.fillRect(31.4, -1.3, 3, 2.6);
+    }
+    ctx.restore();
   }
 
   drawBullets(ctx, game) {
@@ -1284,72 +1328,29 @@ export class Renderer {
     const W = this.mini.width, H = this.mini.height;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    const cx = W / 2, cy = H / 2;
-    const R = Math.min(W, H) / 2 - 2;
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, TAU);
-    ctx.clip();
     ctx.fillStyle = '#050c0a';
     ctx.fillRect(0, 0, W, H);
-    if (!this.miniCache) {
-      ctx.restore();
-      return;
-    }
-    const world = game.world;
-    const p = game.player;
-    const scale = (2 * R) / (30 * TS);
-    const wpx = world.w * TS * scale, hpx = world.h * TS * scale;
-    const band = R * 0.36;
-    const ox = clamp(cx - p.x * scale, 2 * R - wpx - band, band);
-    const oy = clamp(cy - p.y * scale, 2 * R - hpx - band, band);
-    const map = {
-      ox, oy, mw: wpx, mh: hpx, s: scale,
-      x: (wx) => ox + wx * scale,
-      y: (wy) => oy + wy * scale,
-    };
-    ctx.globalAlpha = 0.92;
-    ctx.drawImage(this.miniCache, ox, oy, wpx, hpx);
+    if (!this.miniCache) return;
+    const map = this.mapTransform(game.world, W, H, 8);
+    ctx.globalAlpha = 0.94;
+    ctx.drawImage(this.miniCache, map.ox, map.oy, map.mw, map.mh);
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = 'rgba(125,255,178,0.18)';
+    ctx.strokeStyle = 'rgba(125,255,178,0.16)';
     ctx.lineWidth = 1;
-    ctx.strokeRect(ox + 0.5, oy + 0.5, wpx - 1, hpx - 1);
-    this.drawMapMarkers(ctx, game, map, { dot: 4.2, line: 1.6, all: false });
+    ctx.strokeRect(map.ox + 0.5, map.oy + 0.5, map.mw - 1, map.mh - 1);
+    this.drawMapMarkers(ctx, game, map, { dot: 3, line: 1.5, all: false });
 
-    const ring = R - 11;
-    const edge = (wx, wy, color) => {
-      const dx = map.x(wx) - cx, dy = map.y(wy) - cy;
-      const d = Math.hypot(dx, dy);
-      if (d <= ring) return;
-      const a = Math.atan2(dy, dx);
-      ctx.save();
-      ctx.translate(cx + Math.cos(a) * ring, cy + Math.sin(a) * ring);
-      ctx.rotate(a);
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(6, 0);
-      ctx.lineTo(-4, -4);
-      ctx.lineTo(-4, 4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    };
-    for (const o of game.objectives) if (!o.done) edge(o.x, o.y, 'rgba(255,190,92,0.95)');
-    if (!game.extractionActive) edge(game.extraction.x + game.extraction.w / 2, game.extraction.y + game.extraction.h / 2, 'rgba(120,255,185,0.6)');
-
-    const g = ctx.createRadialGradient(cx, cy, R * 0.66, cx, cy, R);
-    g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(1, 'rgba(0,0,0,0.62)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.fillStyle = 'rgba(255,190,92,0.85)';
-    ctx.font = '600 14px ui-monospace, monospace';
-    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255,190,92,0.8)';
+    ctx.font = '600 12px ui-monospace, monospace';
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('N', cx, cy - R + 16);
-    ctx.fillRect(cx - 0.5, cy - R + 26, 1, 6);
-    ctx.restore();
+    ctx.fillText('N', 8, 14);
+    ctx.beginPath();
+    ctx.moveTo(22, 9);
+    ctx.lineTo(18, 17);
+    ctx.lineTo(26, 17);
+    ctx.closePath();
+    ctx.fill();
   }
 
   drawBigMap(game, canvas) {
