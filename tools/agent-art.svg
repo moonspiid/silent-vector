@@ -1,0 +1,39 @@
+<symbol id="agentArt" viewBox="0 0 160 200">
+  <ellipse cx="80" cy="112" rx="80" ry="90" fill="url(#agentGlow)"/>
+  <!-- shoulders -->
+  <path d="M14 200 Q18 162 46 148 L70 141 Q80 146 90 141 L114 148 Q142 162 146 200 Z" fill="#152b24"/>
+  <!-- plate carrier -->
+  <path d="M34 200 Q37 170 56 157 L80 151 L104 157 Q123 170 126 200 Z" fill="#1b352b"/>
+  <rect x="58" y="160" width="9" height="40" rx="2" fill="#0d1a16"/>
+  <rect x="93" y="160" width="9" height="40" rx="2" fill="#0d1a16"/>
+  <rect x="70" y="176" width="20" height="14" rx="2" fill="#0d1a16"/>
+  <rect x="112" y="168" width="11" height="7" rx="2" fill="#2a4a3e"/>
+  <!-- neck -->
+  <path d="M67 128 L93 128 L93 152 L67 152 Z" fill="#0f1d19"/>
+  <!-- head -->
+  <ellipse cx="80" cy="96" rx="26" ry="31" fill="#152b24"/>
+  <!-- helmet -->
+  <path d="M52 92 Q50 54 80 52 Q110 54 108 92 L108 97 Q94 89 80 89 Q66 89 52 97 Z" fill="#1b352b"/>
+  <path d="M50 92 Q80 84 110 92 L110 99 Q80 91 50 99 Z" fill="#0d1a16"/>
+  <!-- goggles -->
+  <path d="M55 92 Q80 86 105 92 L105 107 Q80 113 55 107 Z" fill="#050a08"/>
+  <path d="M57 98 Q80 92 103 98" stroke="#7dffb2" stroke-opacity=".35" stroke-width="1.2" fill="none"/>
+  <circle cx="68" cy="100" r="1.8" fill="#7dffb2" opacity=".85"/>
+  <circle cx="92" cy="100" r="1.8" fill="#7dffb2" opacity=".85"/>
+  <!-- lower face / balaclava -->
+  <path d="M58 108 Q80 116 102 108 L100 128 Q80 137 60 128 Z" fill="#12241e"/>
+  <path d="M72 126 Q80 130 88 126" stroke="#0d1a16" stroke-width="1.6" fill="none"/>
+  <!-- strap -->
+  <path d="M104 96 Q102 112 99 122" stroke="#0d1a16" stroke-width="1.8" fill="none"/>
+  <!-- walkie-talkie -->
+  <rect x="101" y="161" width="15" height="19" rx="2.5" fill="#16281f"/>
+  <rect x="101" y="161" width="15" height="19" rx="2.5" fill="none" stroke="#2a4a3e" stroke-width="1"/>
+  <rect x="104" y="170" width="9" height="1.4" rx=".7" fill="#0d1a16"/>
+  <rect x="104" y="173" width="9" height="1.4" rx=".7" fill="#0d1a16"/>
+  <circle cx="105.5" cy="165.5" r="1.2" fill="#7dffb2" opacity=".9"/>
+  <path d="M109 161 L112.5 131" stroke="#0d1a16" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="112.5" cy="130" r="1.7" fill="#7dffb2" opacity=".55"/>
+  <!-- rim light -->
+  <path d="M52 92 Q50 56 78 53" stroke="#7dffb2" stroke-opacity=".45" stroke-width="1.4" fill="none"/>
+  <path d="M34 200 Q37 172 54 158" stroke="#7dffb2" stroke-opacity=".18" stroke-width="1.4" fill="none"/>
+</symbol>
