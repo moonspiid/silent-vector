@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://moonspiid.github.io/silent-vector/">
-    <img src="media/title-mobile.gif" alt="Silent Vector title screen on a phone" width="230">
+    <img src="media/title-mobile.png" alt="Silent Vector title screen on a phone" width="230">
   </a>
 </p>
 
@@ -81,6 +81,11 @@ buttons. VECTOR turns toward your aim and, while firing, auto-aims at the
 closest visible enemy (red brackets). Tap the objective panel header to
 collapse or expand it.
 
+## Artwork
+
+The title and rotate screens show the operator portrait supplied for the game
+(`assets/soldat.png`), with a pulsing green beacon behind it.
+
 ## Missions
 
 1. **KILO OUTPOST** — steal the officer's files, sabotage the radio relay.
@@ -130,7 +135,8 @@ Copyright © 2026 [moonspiid](https://twitter.com/moonspiid).
 
 ## Tech
 
-- HTML5 Canvas 2D and ES modules, no dependencies, no external assets.
+- HTML5 Canvas 2D and ES modules, no build step. The only static assets are the
+  operator portrait (`assets/soldat.png`) and the mission tracks (`assets/music/`).
 - Sounds and ambience synthesized with WebAudio.
 - Maps drawn from tile plans (walls, buildings, doors, crates, bushes, fences),
   light occlusion and vision cones computed by raycasting.
