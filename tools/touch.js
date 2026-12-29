@@ -25,7 +25,7 @@ function check(name, ok, detail = '') {
   check('portrait shows the rotate overlay', await page.evaluate(() => getComputedStyle(document.getElementById('rotateHint')).display === 'flex'));
   const rot = await page.evaluate(() => ({
     name: document.querySelector('#rotateHint .rotGame')?.textContent || '',
-    art: !!document.querySelector('#rotateHint svg.rotArt'),
+    art: !!document.querySelector('#rotateHint .rotArt'),
   }));
   check('rotate screen shows the game name and agent art', rot.name === 'SILENT VECTOR' && rot.art, JSON.stringify(rot));
   const rotGeo = await page.evaluate(() => {
