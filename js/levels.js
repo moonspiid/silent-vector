@@ -4,7 +4,7 @@ export const LEVELS = [
   {
     id: 'kilo',
     name: 'KILO OUTPOST',
-    code: 'OPERATION 01',
+    code: 'MISSION 01',
     w: 52,
     h: 36,
     ambient: 0.46,
@@ -60,7 +60,7 @@ export const LEVELS = [
   {
     id: 'radar',
     name: 'RADAR STATION',
-    code: 'OPERATION 02',
+    code: 'MISSION 02',
     w: 64,
     h: 46,
     ambient: 0.52,
@@ -128,7 +128,7 @@ export const LEVELS = [
   {
     id: 'vault',
     name: 'THE VAULT',
-    code: 'OPERATION 03',
+    code: 'MISSION 03',
     w: 56,
     h: 48,
     ambient: 0.62,
@@ -200,7 +200,7 @@ export const LEVELS = [
   {
     id: 'harbor',
     name: 'HARBOR NIGHT',
-    code: 'OPERATION 04',
+    code: 'MISSION 04',
     w: 60,
     h: 44,
     ambient: 0.5,
@@ -265,7 +265,7 @@ export const LEVELS = [
   {
     id: 'bunker',
     name: 'IRON BUNKER',
-    code: 'OPERATION 05',
+    code: 'MISSION 05',
     w: 54,
     h: 44,
     ambient: 0.66,
@@ -327,7 +327,7 @@ export const LEVELS = [
   {
     id: 'citadel',
     name: 'THE CITADEL',
-    code: 'OPERATION 06',
+    code: 'MISSION 06',
     w: 68,
     h: 50,
     ambient: 0.55,

@@ -26,7 +26,7 @@ Top-down 2D tactical stealth game, playable right in the browser. You are
 agent VECTOR: infiltrate, take the objectives, get out — vision cones, alarms,
 silent weapons and extraction.
 
-| # | Operation | Setting |
+| # | Mission | Setting |
 | --- | --- | --- |
 | 01 | KILO OUTPOST | militia transit outpost |
 | 02 | RADAR STATION | coastal radar yard |
@@ -45,7 +45,7 @@ python3 -m http.server 12000
 ```
 
 Then open <http://localhost:12000/>. Add `?unlock` to the URL to unlock every
-operation (handy for trying a specific mission).
+mission (handy for trying a specific mission).
 
 ## Controls
 
@@ -114,13 +114,13 @@ Everything is synthesized in WebAudio (no external files): layered shots
 and stings, with a small reverb and a master compressor. SOUND: ON/OFF on the
 title screen.
 
-Each operation has its own soundtrack, which gets slightly louder when a guard
+Each mission has its own soundtrack, which gets slightly louder when a guard
 spots you. MUSIC: ON/OFF on the title screen.
 
 Music: Kevin MacLeod (incompetech.com), licensed under Creative Commons
 Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
 
-| Operation | Track |
+| Mission | Track |
 | --- | --- |
 | 01 KILO OUTPOST | Impact Prelude |
 | 02 RADAR STATION | Volatile Reaction |
@@ -152,7 +152,7 @@ NODE_PATH=./node_modules node tools/game.js    # full run, 27 checks
 NODE_PATH=./node_modules node tools/ai.js      # noise, alarm, chase, A*
 NODE_PATH=./node_modules node tools/touch.js   # touch, landscape, auto-aim
 NODE_PATH=./node_modules node tools/audio.js   # every sound produces signal
-NODE_PATH=./node_modules node tools/stages.js  # every operation loads
+NODE_PATH=./node_modules node tools/stages.js  # every mission loads
 ```
 
 `tools/shots.js` regenerates screenshots into `tools/shots/` (git-ignored).
