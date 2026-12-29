@@ -84,7 +84,7 @@ collapse or expand it.
 ## Artwork
 
 The title and rotate screens show the operator portrait supplied for the game
-(`assets/soldat.png`), with a pulsing green beacon behind it.
+(`assets/soldat.svg`), with a pulsing green beacon behind it.
 
 ## Missions
 
@@ -136,7 +136,7 @@ Copyright © 2026 [moonspiid](https://twitter.com/moonspiid).
 ## Tech
 
 - HTML5 Canvas 2D and ES modules, no build step. The only static assets are the
-  operator portrait (`assets/soldat.png`) and the mission tracks (`assets/music/`).
+  operator portrait (`assets/soldat.svg`) and the mission tracks (`assets/music/`).
 - Sounds and ambience synthesized with WebAudio.
 - Maps drawn from tile plans (walls, buildings, doors, crates, bushes, fences),
   light occlusion and vision cones computed by raycasting.
