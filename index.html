@@ -22,9 +22,20 @@
         <stop offset="0%" stop-color="#7dffb2" stop-opacity=".32"/>
         <stop offset="100%" stop-color="#7dffb2" stop-opacity="0"/>
       </radialGradient>
+      <radialGradient id="lensGlow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#9dffc9" stop-opacity=".95"/>
+        <stop offset="60%" stop-color="#5cffb4" stop-opacity=".45"/>
+        <stop offset="100%" stop-color="#5cffb4" stop-opacity="0"/>
+      </radialGradient>
+      <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="2.2"/>
+      </filter>
     </defs>
     <symbol id="agentArt" viewBox="0 0 160 200">
   <ellipse cx="80" cy="112" rx="80" ry="90" fill="url(#agentGlow)"/>
+  <circle cx="80" cy="96" r="74" fill="none" stroke="#7dffb2" stroke-opacity=".07" stroke-width="1"/>
+  <circle cx="80" cy="96" r="56" fill="none" stroke="#7dffb2" stroke-opacity=".10" stroke-width="1"/>
+  <circle cx="80" cy="96" r="38" fill="none" stroke="#7dffb2" stroke-opacity=".14" stroke-width="1"/>
   <!-- shoulders -->
   <path d="M14 200 Q18 162 46 148 L70 141 Q80 146 90 141 L114 148 Q142 162 146 200 Z" fill="#152b24"/>
   <!-- plate carrier -->
@@ -40,11 +51,20 @@
   <!-- helmet -->
   <path d="M52 92 Q50 54 80 52 Q110 54 108 92 L108 97 Q94 89 80 89 Q66 89 52 97 Z" fill="#1b352b"/>
   <path d="M50 92 Q80 84 110 92 L110 99 Q80 91 50 99 Z" fill="#0d1a16"/>
+  <!-- NVG mount -->
+  <rect x="70" y="44" width="20" height="9" rx="2" fill="#0d1a16"/>
+  <rect x="75" y="36" width="10" height="9" rx="1.5" fill="#16281f"/>
+  <rect x="77.5" y="31" width="5" height="6" rx="1" fill="#0d1a16"/>
+  <!-- ear cups -->
+  <rect x="46" y="90" width="9" height="20" rx="4" fill="#12241e"/>
+  <rect x="105" y="90" width="9" height="20" rx="4" fill="#12241e"/>
   <!-- goggles -->
   <path d="M55 92 Q80 86 105 92 L105 107 Q80 113 55 107 Z" fill="#050a08"/>
-  <path d="M57 98 Q80 92 103 98" stroke="#7dffb2" stroke-opacity=".35" stroke-width="1.2" fill="none"/>
-  <circle cx="68" cy="100" r="1.8" fill="#7dffb2" opacity=".85"/>
-  <circle cx="92" cy="100" r="1.8" fill="#7dffb2" opacity=".85"/>
+  <ellipse cx="80" cy="101" rx="30" ry="9" fill="url(#lensGlow)" opacity=".30"/>
+  <path d="M57 98 Q80 92 103 98" stroke="#8dffc0" stroke-opacity=".55" stroke-width="1.4" fill="none" filter="url(#softGlow)"/>
+  <path d="M57 98 Q80 92 103 98" stroke="#c8ffe2" stroke-opacity=".75" stroke-width="1" fill="none"/>
+  <circle cx="68" cy="100" r="2.2" fill="#d6ffe9" opacity=".9"/>
+  <circle cx="92" cy="100" r="2.2" fill="#d6ffe9" opacity=".9"/>
   <!-- lower face / balaclava -->
   <path d="M58 108 Q80 116 102 108 L100 128 Q80 137 60 128 Z" fill="#12241e"/>
   <path d="M72 126 Q80 130 88 126" stroke="#0d1a16" stroke-width="1.6" fill="none"/>

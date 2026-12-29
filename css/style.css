@@ -213,7 +213,7 @@ canvas#game,#touchUI{touch-action:none;}
 /* narrow phones: full-width mission rows and buttons */
 @media (max-width:640px){
   .tag{font-size:9px;letter-spacing:.3em;}
-  .agentArt{width:96px;}
+  .agentArt{width:104px;}
   .subtitle{font-size:9px;letter-spacing:.16em;}
   .missions{flex-direction:column;align-items:stretch;width:min(330px,88vw);gap:8px;}
   .missionCard{min-width:0;}
@@ -291,14 +291,14 @@ html.touch-ui.portrait #rotateHint{display:flex;}
   56%{opacity:.30;transform:translate(-50%,-50%) scale(1.05);}
   100%{opacity:.10;transform:translate(-50%,-50%) scale(.86);}
 }
-.agentArt{display:block;width:150px;height:auto;animation:agentGlow 4s ease-in-out infinite;}
+.agentArt{display:block;width:176px;height:auto;animation:agentGlow 4s ease-in-out infinite;}
 @keyframes agentGlow{
   0%,100%{filter:drop-shadow(0 0 10px rgba(125,255,178,.18));}
   50%{filter:drop-shadow(0 0 22px rgba(125,255,178,.38));}
 }
 .titleArt{margin-bottom:6px;}
 .agentCaption{font-size:8px;letter-spacing:.34em;color:var(--amber);opacity:.85;margin-bottom:10px;}
-.rotArt{width:min(180px,46vw);margin:0 auto 2px;}
+.rotArt{width:min(210px,52vw);margin:0 auto 2px;}
 .rotGame{font-size:22px;letter-spacing:.22em;color:#eafff4;text-shadow:0 0 18px rgba(125,255,178,.35);}
 .rotGameSub{font-size:8.5px;letter-spacing:.3em;color:var(--muted);margin-bottom:6px;}
 .rotPhone{
@@ -344,7 +344,7 @@ html.touch-ui.portrait #rotateHint{display:flex;}
 
 /* ultra-short screens: shrink the bust so the credits still fit */
 @media (max-height:352px){
-  .agentArt{width:116px;}
+  .agentArt{width:132px;}
   #screenTitle h1{font-size:clamp(20px,7vh,30px);}
   .btn{padding:7px 14px;}
 }
