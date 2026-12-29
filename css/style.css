@@ -354,13 +354,18 @@ html.touch-ui.portrait #rotateHint{display:flex;}
   position:absolute;left:16px;top:50%;transform:translateY(-50%);
   display:flex;flex-direction:column;align-items:center;gap:4px;
   padding:8px 10px 6px;border:1px solid var(--line);border-radius:4px;
-  background:rgba(6,14,12,.72);pointer-events:none;--st:#93a89d;
+  background:radial-gradient(120% 90% at 50% 32%,rgba(60,255,170,.10),rgba(6,14,12,.74) 62%);
+  pointer-events:none;--st:#93a89d;
 }
 #stancePanel[data-stance="crouched"]{--st:var(--accent);}
 #stancePanel[data-stance="running"]{--st:var(--amber);}
 #stancePanel[data-stance="down"]{--st:var(--red);}
-#stancePanel svg{width:30px;height:42px;display:block;}
-#stancePanel .st-figure{fill:var(--st);stroke:none;}
+#stancePanel svg{width:32px;height:45px;display:block;}
+#stancePanel{--goggle:#5cffb4;}
+#stancePanel .st-figure .f{fill:var(--st);stroke:none;}
+#stancePanel .st-figure .g{fill:var(--goggle);stroke:none;}
+#stancePanel .st-figure .d{fill:rgba(0,0,0,.45);stroke:none;}
+#stancePanel .st-figure .s{fill:none;stroke:var(--st);stroke-linecap:round;stroke-linejoin:round;}
 #stancePanel .st-crouch{display:none;}
 #stancePanel[data-stance="crouched"] .st-stand{display:none;}
 #stancePanel[data-stance="crouched"] .st-crouch{display:block;}
