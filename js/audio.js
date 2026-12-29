@@ -1,12 +1,12 @@
 // Generated WebAudio sound design: noise + filtered tones through a small
 // reverb and a master compressor, so nothing sounds like a square-wave beep.
-const STAGE_TRACKS = [
-  'assets/music/mission.mp3',
-  'assets/music/stage2.mp3',
-  'assets/music/stage3.mp3',
-  'assets/music/stage4.mp3',
-  'assets/music/stage5.mp3',
-  'assets/music/stage6.mp3',
+const MISSION_TRACKS = [
+  'assets/music/mission1.mp3',
+  'assets/music/mission2.mp3',
+  'assets/music/mission3.mp3',
+  'assets/music/mission4.mp3',
+  'assets/music/mission5.mp3',
+  'assets/music/mission6.mp3',
 ];
 
 export class Sound {
@@ -20,7 +20,7 @@ export class Sound {
     this.ambience = null;
     this.music = null;
     this.musicMuted = false;
-    this._track = STAGE_TRACKS[0];
+    this._track = MISSION_TRACKS[0];
     this.musicEl = new Audio(this._track);
     this.musicEl.loop = true;
     this.musicEl.preload = 'auto';
@@ -237,9 +237,9 @@ export class Sound {
     return this._musicChain;
   }
 
-  startStageMusic(index = 0) {
-    const i = Math.abs(Math.floor(index)) % STAGE_TRACKS.length;
-    const src = STAGE_TRACKS[i];
+  startMissionMusic(index = 0) {
+    const i = Math.abs(Math.floor(index)) % MISSION_TRACKS.length;
+    const src = MISSION_TRACKS[i];
     if (src !== this._track) {
       if (this.music) this.stopMusic(0.3);
       this._track = src;

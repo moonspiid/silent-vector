@@ -4,7 +4,7 @@ import { Bullet, Guard, Particle, Pickup, Player } from './entities.js';
 import { Renderer } from './render.js';
 import { clamp, dist, formatTime } from './util.js';
 
-const GARRISON_PER_STAGE = 6;
+const GARRISON_PER_MISSION = 6;
 
 export class Game {
   constructor(opts) {
@@ -162,7 +162,7 @@ export class Game {
   }
 
   garrison(level, levelIndex) {
-    const count = levelIndex * GARRISON_PER_STAGE;
+    const count = levelIndex * GARRISON_PER_MISSION;
     if (count <= 0) return [];
     const world = this.world;
     const start = level.playerStart;
@@ -260,7 +260,7 @@ export class Game {
     this.el.alertBanner.classList.remove('on');
     this._hudDirty = true;
     this.updateHud(true);
-    this.sound.startStageMusic(levelIndex);
+    this.sound.startMissionMusic(levelIndex);
     this.sound.setMusicIntensity(0.15);
     this.toast(`DEPLOYED — ${level.name}`, 2600);
     if (levelIndex === 0) {
