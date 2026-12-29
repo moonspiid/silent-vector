@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://moonspiid.github.io/silent-vector/">
-    <img src="media/title-mobile.gif" alt="Silent Vector title screen on a phone" width="230">
+    <img src="media/title-mobile.png" alt="Silent Vector title screen on a phone" width="230">
   </a>
 </p>
 
