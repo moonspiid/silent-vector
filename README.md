@@ -91,6 +91,9 @@ behind it.
 1. **KILO OUTPOST** — steal the officer's files, sabotage the radio relay.
 2. **RADAR STATION** — destroy two antennas, recover the radio codes.
 3. **THE VAULT** — sabotage the generator, extract the server data, crack the vault.
+4. **HARBOR NIGHT** — grab the shipping manifest, cut the crane winch, lift the radio codes.
+5. **IRON BUNKER** — kill the generator, take the launch codes, burn the comms room.
+6. **THE CITADEL** — take the command codes, destroy the AA battery, blow the fuel depot, recover the prisoner list.
 
 Each mission ends with an extraction. Progress is saved in the browser
 (`localStorage`).
