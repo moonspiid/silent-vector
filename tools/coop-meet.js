@@ -1,6 +1,9 @@
 // Do the two players actually meet in the mission? Both machines must show the
 // same two agents, each moving under its own keyboard.
+const fs = require('fs');
 const puppeteer = require('puppeteer-core');
+
+fs.mkdirSync(__dirname + '/shots', { recursive: true });
 
 const URL = process.env.COOP_URL || 'http://127.0.0.1:12021/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -128,10 +131,10 @@ async function connect(host, cli) {
 
   await cli.bringToFront();
   await sleep(300);
-  await cli.screenshot({ path: 'media/coop-client-view.png' });
+  await cli.screenshot({ path: 'tools/shots/coop-client-view.png' });
   await host.bringToFront();
   await sleep(300);
-  await host.screenshot({ path: 'media/coop-host-view.png' });
+  await host.screenshot({ path: 'tools/shots/coop-host-view.png' });
 
   await hostBrowser.close();
   await cliBrowser.close();

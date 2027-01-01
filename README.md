@@ -60,8 +60,8 @@ also runs as an **Android app** and as a **desktop app** for Windows and Linux.
 
 <table>
   <tr>
-    <td width="62%"><img src="media/readme/coop-lobby.jpg" alt="Co-op lobby showing two agents in the roster"></td>
-    <td width="38%"><img src="media/readme/phone-title.jpg" alt="Silent Vector on a phone"></td>
+    <td width="50%"><img src="media/readme/coop-lobby.jpg" alt="Co-op lobby showing two agents in the roster"></td>
+    <td width="50%"><img src="media/readme/coop-client.jpg" alt="What the second player sees in the same mission"></td>
   </tr>
 </table>
 
@@ -146,6 +146,14 @@ One build, three thin shells. The installable files are attached to the
 The desktop packages are built from this repository with
 `tools/build-apps.sh`. The Android package is prebuilt: its build scripts are
 kept in the `v2.0` tag rather than in the current tree.
+
+<table>
+  <tr>
+    <td width="25%"><img src="media/readme/phone-title.jpg" alt="Title screen on a phone"></td>
+    <td width="25%"><img src="media/readme/phone-mission.jpg" alt="Mission on a phone, touch controls"></td>
+    <td width="50%" valign="middle"><sub>The same build on a phone: landscape, a thumb stick on the left, aim and fire on the right, and the tacmap in the corner. No separate mobile version to maintain.</sub></td>
+  </tr>
+</table>
 
 ## Tests
 

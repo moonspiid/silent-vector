@@ -1,6 +1,9 @@
 // When an ally dies, the others should see where the body fell: on the map,
 // on the minimap and as a marker on the edge of the screen.
+const fs = require('fs');
 const puppeteer = require('puppeteer-core');
+
+fs.mkdirSync(__dirname + '/shots', { recursive: true });
 
 const URL = process.env.COOP_URL || 'http://127.0.0.1:12021/';
 const ONLINE = URL.startsWith('https') || URL.includes('online=1');
@@ -141,10 +144,10 @@ const watchMarkers = (page) => page.evaluate(() => {
   await cli.bringToFront();
   await cli.keyboard.press('KeyT');
   await sleep(600);
-  await cli.screenshot({ path: 'media/coop-fall-map.png' });
+  await cli.screenshot({ path: 'tools/shots/coop-fall-map.png' });
   await cli.keyboard.press('KeyT');
   await sleep(600);
-  await cli.screenshot({ path: 'media/coop-fall-edge.png' });
+  await cli.screenshot({ path: 'tools/shots/coop-fall-edge.png' });
 
   console.log(`\n${failed === 0 ? 'all checks passed' : `${failed} check(s) failed`}`);
   await hostBrowser.close();

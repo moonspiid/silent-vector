@@ -1,4 +1,5 @@
-// Screenshots used by the README. Serve the game first:
+// Regenerates the images used by the README, straight into media/readme/.
+// Serve the game first, then run:
 //   python3 tools/net-server.py 12000
 //   NODE_PATH=./node_modules node tools/readme-shots.js
 const puppeteer = require('puppeteer-core');
@@ -10,14 +11,12 @@ const OUT = path.join(__dirname, '..', 'media', 'readme');
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function launch(width, height) {
-  return puppeteer.launch({
-    executablePath: '/usr/bin/chromium',
-    headless: 'new',
-    args: ['--no-sandbox', '--disable-gpu', '--mute-audio', `--window-size=${width},${height}`],
-    defaultViewport: { width, height },
-  });
-}
+const launch = (width, height) => puppeteer.launch({
+  executablePath: '/usr/bin/chromium',
+  headless: 'new',
+  args: ['--no-sandbox', '--disable-gpu', '--mute-audio', `--window-size=${width},${height}`],
+  defaultViewport: { width, height },
+});
 
 async function open(browser, width, height) {
   const page = await browser.newPage();
@@ -29,36 +28,37 @@ async function open(browser, width, height) {
   return page;
 }
 
-const shot = (page, name) => page.screenshot({ path: path.join(OUT, name) });
+const save = (page, name, quality = 88) =>
+  page.screenshot({ path: path.join(OUT, name), type: 'jpeg', quality });
+
+// The README banner is a crop of the title screen, with the page background
+// fading in over the bottom edge.
+async function hero(page) {
+  await page.evaluate(() => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:120px;z-index:99999;'
+      + 'pointer-events:none;background:linear-gradient(to bottom,rgba(4,8,6,0) 0%,#040806 78%)';
+    document.body.appendChild(d);
+  });
+  await sleep(200);
+  await page.screenshot({
+    path: path.join(OUT, 'hero.jpg'),
+    type: 'jpeg',
+    quality: 92,
+    clip: { x: 0, y: 120, width: 1600, height: 595 },
+  });
+}
 
 (async () => {
-  const W = 1600;
-  const H = 900;
-  const browser = await launch(W, H);
-
-  const page = await open(browser, W, H);
-  await shot(page, 'title.png');
+  const browser = await launch(1600, 900);
+  const page = await open(browser, 1600, 900);
+  await hero(page);
 
   await page.evaluate(() => {
     document.querySelectorAll('.screen').forEach((s) => s.classList.add('hidden'));
-    window.__GAME__.start(0);
+    window.__GAME__.start(5); // The Citadel
   });
-  await sleep(700);
-  await page.evaluate(() => {
-    const g = window.__GAME__;
-    g.world.lineOfSight = () => false;
-    const gd = g.guards[Math.floor(g.guards.length / 3)];
-    g.player.x = gd.x + 170;
-    g.player.y = gd.y + 110;
-    g.player.angle = Math.atan2(gd.y - g.player.y, gd.x - g.player.x);
-    g.mouse.x = 1180;
-    g.mouse.y = 460;
-  });
-  await sleep(4000);
-  await shot(page, 'solo-1.png');
-
-  await page.evaluate(() => { window.__GAME__.start(5); });
-  await sleep(700);
+  await sleep(600);
   await page.evaluate(() => {
     const g = window.__GAME__;
     g.world.lineOfSight = () => false;
@@ -67,11 +67,11 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, name) });
     g.player.y = gd.y + 90;
     g.player.angle = Math.atan2(gd.y - g.player.y, gd.x - g.player.x);
   });
-  await sleep(3200);
-  await shot(page, 'solo-2.png');
+  await sleep(3400);
+  await save(page, 'solo-citadel.jpg');
   await browser.close();
 
-  // Co-op: two browsers, local LAN relay, both in the same mission.
+  // Co-op: two browsers on the local relay, both agents at the drop point.
   const hostBrowser = await launch(1280, 800);
   const clientBrowser = await launch(1280, 800);
   const host = await open(hostBrowser, 1280, 800);
@@ -93,7 +93,7 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, name) });
   }
   await host.bringToFront();
   await sleep(500);
-  await shot(host, 'coop-lobby.png');
+  await save(host, 'coop-lobby.jpg');
 
   await host.click('.missionCard');
   await sleep(300);
@@ -104,24 +104,23 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, name) });
   }
   await host.bringToFront();
   await sleep(800);
-  await host.screenshot({ path: path.join(OUT, 'coop-host.png') });
+  await save(host, 'coop-host.jpg');
   await client.bringToFront();
   await sleep(700);
-  await client.screenshot({ path: path.join(OUT, 'coop-client.png') });
+  await save(client, 'coop-client.jpg');
   await hostBrowser.close();
   await clientBrowser.close();
 
-  // Phone layout.
   const phoneBrowser = await launch(430, 932);
   const phone = await open(phoneBrowser, 430, 932);
-  await shot(phone, 'phone-title.png');
+  await save(phone, 'phone-title.jpg');
   await phone.evaluate(() => {
     document.querySelectorAll('.screen').forEach((s) => s.classList.add('hidden'));
     window.__GAME__.start(0);
   });
-  await sleep(900);
-  await shot(phone, 'phone-mission.png');
+  await sleep(1200);
+  await save(phone, 'phone-mission.jpg');
   await phoneBrowser.close();
 
-  console.log('wrote', fs.readdirSync(OUT).join(', '));
+  console.log('wrote', fs.readdirSync(OUT).sort().join(', '));
 })().catch((e) => { console.error(e); process.exit(1); });
