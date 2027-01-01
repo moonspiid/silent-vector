@@ -5,6 +5,8 @@ import { Renderer } from './render.js';
 import { clamp, dist, formatTime } from './util.js';
 
 const GARRISON_PER_MISSION = 6;
+const GARRISON_PER_PLAYER = 3;
+const STEP = 1 / 60;
 
 export class Game {
   constructor(opts) {
@@ -33,6 +35,13 @@ export class Game {
     this.level = null;
     this.world = null;
     this.player = null;
+    this.players = [];
+    this.mode = 'solo';
+    this.localId = 1;
+    this.net = null;
+    this.remoteInputs = new Map();
+    this.fxQueue = [];
+    this.phase = 'play';
     this.guards = [];
     this.bullets = [];
     this.particles = [];
@@ -95,11 +104,11 @@ export class Game {
         return;
       }
       if (this.state !== 'playing') return;
-      if (e.code === 'KeyR') this.player.startReload(this);
-      if (e.code === 'Digit1') this.selectWeapon(0);
-      if (e.code === 'Digit2') this.selectWeapon(1);
-      if (e.code === 'Digit3') this.selectWeapon(2);
-      if (e.code === 'KeyQ') this.selectWeapon((this.player.wi + 1) % this.player.weapons.length);
+      if (e.code === 'KeyR') this._wantReload = true;
+      if (e.code === 'Digit1') this._wantWeapon = 0;
+      if (e.code === 'Digit2') this._wantWeapon = 1;
+      if (e.code === 'Digit3') this._wantWeapon = 2;
+      if (e.code === 'KeyQ') this._wantWeapon = (this.player.wi + 1) % this.player.weapons.length;
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => { this.keys.clear(); this.mouse.down = false; });
@@ -120,11 +129,11 @@ export class Game {
     window.addEventListener('wheel', (e) => {
       if (this.state !== 'playing') return;
       const dir = e.deltaY > 0 ? 1 : -1;
-      this.selectWeapon((this.player.wi + dir + this.player.weapons.length) % this.player.weapons.length);
+      this._wantWeapon = (this.player.wi + dir) % this.player.weapons.length;
     }, { passive: true });
 
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.state === 'playing') this.togglePause();
+      if (document.hidden && this.state === 'playing' && this.mode === 'solo') this.togglePause();
     });
   }
 
@@ -143,6 +152,53 @@ export class Game {
     this._hudDirty = true;
   }
 
+  readLocalInput() {
+    const p = this.player;
+    const zoom = this.renderer.zoom || 1;
+    const wx = this.mouse.x / zoom + this.cam.x;
+    const wy = this.mouse.y / zoom + this.cam.y;
+    let mx = 0, my = 0;
+    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) my -= 1;
+    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) my += 1;
+    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) mx -= 1;
+    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) mx += 1;
+    let aim;
+    if (this.touch) {
+      mx += this.touch.mx;
+      my += this.touch.my;
+      const moving = Math.hypot(mx, my) > 0.1;
+      const aiming = this.touch.aimActive || this.touch.firing;
+      if (this.touch.hasAim && (aiming || !moving)) aim = this.touch.aim;
+      else if (moving) aim = Math.atan2(my, mx);
+      else aim = p.angle;
+      this.autoTarget = null;
+      if (this.touch.firing) {
+        const t = this.pickAutoTarget(aim);
+        if (t) {
+          aim = Math.atan2(t.y - p.y, t.x - p.x);
+          this.autoTarget = t;
+        }
+      }
+    } else {
+      aim = Math.atan2(wy - p.y, wx - p.x);
+      this.autoTarget = null;
+    }
+    const input = {
+      mx, my,
+      aim,
+      sprint: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'),
+      crouch: this.keys.has('ControlLeft') || this.keys.has('ControlRight')
+        || this.keys.has('KeyC') || !!(this.touch && this.touch.crouch),
+      fire: (this.mouse.down || !!(this.touch && this.touch.firing)) && !p.dead,
+      interact: this.keys.has('KeyE') || !!(this.touch && this.touch.action),
+      reload: !!this._wantReload,
+      wi: this._wantWeapon,
+    };
+    this._wantReload = false;
+    this._wantWeapon = null;
+    return input;
+  }
+
   toggleMap() {
     if (this.state !== 'playing' && !this.mapOpen) return;
     this.mapOpen = !this.mapOpen;
@@ -152,6 +208,10 @@ export class Game {
   }
 
   togglePause() {
+    if (this.mode !== 'solo') {
+      if (this.state === 'playing') this.cb.onCoopMenu && this.cb.onCoopMenu();
+      return;
+    }
     if (this.state === 'playing') {
       this.state = 'paused';
       this.cb.onPause && this.cb.onPause(true);
@@ -161,8 +221,8 @@ export class Game {
     }
   }
 
-  garrison(level, levelIndex) {
-    const count = levelIndex * GARRISON_PER_MISSION;
+  garrison(level, levelIndex, nPlayers = 1) {
+    const count = levelIndex * GARRISON_PER_MISSION + (nPlayers - 1) * GARRISON_PER_PLAYER;
     if (count <= 0) return [];
     const world = this.world;
     const start = level.playerStart;
@@ -208,14 +268,33 @@ export class Game {
     });
   }
 
-  start(levelIndex) {
+  start(levelIndex, opts = {}) {
     const level = LEVELS[levelIndex];
     this.levelIndex = levelIndex;
     this.level = level;
+    this.mode = opts.mode || 'solo';
+    this.localId = opts.localId ?? 1;
+    const roster = (opts.players || []).slice();
+    // a client that joined while the host was deploying can miss its own row
+    if (opts.mode === 'client' && !roster.some((r) => r.id === this.localId)) {
+      roster.push({ id: this.localId, name: opts.name || 'AGENT' });
+    }
+    if (!roster.length) roster.push({ id: 1, name: 'VECTOR' });
     this.world = buildWorld(level);
     this.renderer.setLevel(this);
-    this.player = new Player((level.playerStart.x + 0.5) * TS, (level.playerStart.y + 0.5) * TS);
-    this.player.wi = 1;
+    const ox = (level.playerStart.x + 0.5) * TS;
+    const oy = (level.playerStart.y + 0.5) * TS;
+    this.players = roster.map((r, i) => {
+      const ang = (i / roster.length) * Math.PI * 2;
+      const rad = i === 0 ? 0 : 26;
+      const p = new Player(ox + Math.cos(ang) * rad, oy + Math.sin(ang) * rad, r.id, r.name || 'AGENT');
+      p.wi = 1;
+      return p;
+    });
+    this.player = this.players.find((p) => p.id === this.localId) || this.players[0];
+    this.remoteInputs.clear();
+    this.fxQueue = [];
+    this.phase = 'play';
     this.guards = level.guards.map((spec, i) => {
       const tx = spec.path ? spec.path[0][0] : spec.x;
       const ty = spec.path ? spec.path[0][1] : spec.y;
@@ -224,7 +303,7 @@ export class Game {
       if (gd.patrol) gd.pathIdx = 1 % gd.patrol.length;
       return gd;
     });
-    this.guards.push(...this.garrison(level, levelIndex));
+    this.guards.push(...this.garrison(level, levelIndex, this.players.length));
     this.bullets = [];
     this.particles = [];
     this.pickups = level.pickups.map((p) => new Pickup(p.type, (p.x + 0.5) * TS, (p.y + 0.5) * TS));
@@ -272,6 +351,9 @@ export class Game {
   stop() {
     this.mapOpen = false;
     this.state = 'title';
+    this.phase = 'play';
+    this.players = [];
+    this.remoteInputs.clear();
     this.el.hud.classList.add('hidden');
   }
 
@@ -281,54 +363,65 @@ export class Game {
       if (ui) ui.classList.toggle('hidden', this.state !== 'playing');
     }
     this.frameNo++;
-    if (this.state === 'playing' && !this.mapOpen) this.update(dt);
+    const mapFreeze = this.mapOpen && this.mode === 'solo';
+    if (this.state === 'playing' && !mapFreeze) {
+      if (this.mode === 'client') {
+        this.smoothNet(dt);
+        this.updateCamera();
+        this.updateHud(false);
+      } else {
+        this.acc = (this.acc || 0) + dt;
+        let steps = 0;
+        while (this.acc >= STEP && steps < 5) {
+          this.step(STEP);
+          this.acc -= STEP;
+          steps++;
+          if (this.state !== 'playing') break;
+        }
+        if (steps >= 5) this.acc = 0;
+        if (this.state === 'paused') this.acc = 0;
+      }
+    }
     // Menus blur the frozen canvas, so there is nothing to redraw while paused.
-    if (this.world && (this.state === 'playing' || this.overview)) this.renderer.render(this);
+    if (this.world && (this.state === 'playing' || this.overview)) {
+      // a 120 Hz screen gets two draws per 60 Hz step: draw between them
+      const alpha = this.mode === 'client' ? 1 : clamp(this.acc / STEP, 0, 1);
+      this.renderer.render(this, alpha);
+    }
   }
 
-  update(dt) {
-    const p = this.player;
+  step(dt) {
     this.time += dt;
     this.stats.time += dt;
 
-    const zoom = this.renderer.zoom || 1;
-    const wx = this.mouse.x / zoom + this.cam.x;
-    const wy = this.mouse.y / zoom + this.cam.y;
-    let mx = 0, my = 0;
-    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) my -= 1;
-    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) my += 1;
-    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) mx -= 1;
-    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) mx += 1;
+    for (const p of this.players) {
+      p.x0 = p.x;
+      p.y0 = p.y;
+      p.a0 = p.angle;
+    }
+    for (const gd of this.guards) {
+      gd.x0 = gd.x;
+      gd.y0 = gd.y;
+      gd.a0 = gd.angle;
+    }
+    this.cam.x0 = this.cam.x;
+    this.cam.y0 = this.cam.y;
 
-    let aim;
-    if (this.touch) {
-      mx += this.touch.mx;
-      my += this.touch.my;
-      const moving = Math.hypot(mx, my) > 0.1;
-      const aiming = this.touch.aimActive || this.touch.firing;
-      if (this.touch.hasAim && (aiming || !moving)) aim = this.touch.aim;
-      else if (moving) aim = Math.atan2(my, mx);
-      else aim = p.angle;
-      this.autoTarget = null;
-      if (this.touch.firing) {
-        const t = this.pickAutoTarget(aim);
-        if (t) {
-          aim = Math.atan2(t.y - p.y, t.x - p.x);
-          this.autoTarget = t;
+    const localInput = this.readLocalInput();
+    for (const p of this.players) {
+      let input;
+      if (p === this.player) input = localInput;
+      else {
+        input = this.remoteInputs.get(p.id);
+        if (!input) {
+          input = {
+            mx: 0, my: 0, aim: p.angle, sprint: false, crouch: false,
+            fire: false, interact: false, reload: false, wi: null,
+          };
         }
       }
-    } else {
-      aim = Math.atan2(wy - p.y, wx - p.x);
-      this.autoTarget = null;
+      p.update(this, dt, input);
     }
-    const input = {
-      mx, my,
-      aim,
-      sprint: this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'),
-      crouch: this.keys.has('ControlLeft') || this.keys.has('ControlRight') || this.keys.has('KeyC') || !!(this.touch && this.touch.crouch),
-      fire: (this.mouse.down || !!(this.touch && this.touch.firing)) && !p.dead,
-    };
-    p.update(this, dt, input);
 
     for (const gd of this.guards) gd.update(this, dt);
     let det = 0;
@@ -347,7 +440,7 @@ export class Game {
 
     this.updatePickups();
     this.updateInteraction(dt);
-    this.updateCamera(dt);
+    this.updateCamera();
 
     this.shakeAmt = Math.max(0, this.shakeAmt - dt * 26);
     this.shakeX = this.shakeAmt > 0.05 ? (Math.random() - 0.5) * this.shakeAmt : 0;
@@ -360,21 +453,32 @@ export class Game {
       if (this.alertBannerT <= 0) this.el.alertBanner.classList.remove('on');
     }
 
-    if (p.dead) {
-      if (p.deathT > 1.1 && this.state === 'playing') {
+    this.checkOutcome();
+    this.updateHud(false);
+  }
+
+  checkOutcome() {
+    if (this.state !== 'playing') return;
+    const alive = this.players.filter((p) => !p.dead);
+    if (alive.length === 0) {
+      const waited = Math.max(...this.players.map((p) => p.deathT));
+      if (waited > 1.1) {
+        this.phase = 'lose';
         this.state = 'dead';
         this.sound.stopMusic(2.5);
         this.sound.lose();
         this.cb.onLose && this.cb.onLose(this.stats);
       }
-    } else if (this.extractionActive && this.inExtraction(p.x, p.y)) {
-      this.state = 'won';
-      this.sound.stopMusic(2.5);
-      this.sound.win();
-      this.cb.onWin && this.cb.onWin(this.stats);
+      return;
     }
-
-    this.updateHud(false);
+    if (!this.extractionActive) return;
+    if (alive.length !== this.players.length) return;
+    if (!alive.every((p) => this.inExtraction(p.x, p.y))) return;
+    this.phase = 'win';
+    this.state = 'won';
+    this.sound.stopMusic(2.5);
+    this.sound.win();
+    this.cb.onWin && this.cb.onWin(this.stats);
   }
 
   pickAutoTarget(base) {
@@ -420,44 +524,42 @@ export class Game {
   }
 
   updatePickups() {
-    const p = this.player;
-    if (p.dead) return;
     for (const pk of this.pickups) {
       if (pk.taken) continue;
-      if (dist(p.x, p.y, pk.x, pk.y) > 26) continue;
+      const p = this.players.find((q) => !q.dead && dist(q.x, q.y, pk.x, pk.y) <= 26);
+      if (!p) continue;
       pk.taken = true;
       this.sound.pickup();
+      this.fx('pickup', pk.x, pk.y, pk.type);
       if (pk.type === 'ammo') {
         p.weapons[1].reserve = Math.min(96, p.weapons[1].reserve + 24);
         p.weapons[2].reserve = Math.min(180, p.weapons[2].reserve + 60);
-        this.toast('AMMO PICKED UP', 1400);
+        if (p === this.player) this.toast('AMMO PICKED UP', 1400);
       } else {
         p.hp = Math.min(p.maxHp, p.hp + 40);
-        this.toast('HEALTH +40', 1400);
+        if (p === this.player) this.toast('HEALTH +40', 1400);
       }
       this._hudDirty = true;
     }
   }
 
   updateInteraction(dt) {
-    const p = this.player;
-    if (p.dead) return;
     let target = null;
     for (const o of this.objectives) {
       if (o.done) continue;
-      if (dist(p.x, p.y, o.x, o.y) < 56) { target = o; break; }
+      const worker = this.players.find((p) => !p.dead && p.act && !p.moving
+        && dist(p.x, p.y, o.x, o.y) < 56);
+      if (!worker) continue;
+      o.progress += dt;
+      if (o.progress >= o.dur) this.completeObjective(o);
+      if (dist(this.player.x, this.player.y, o.x, o.y) < 56) target = o;
     }
-    this.interactTarget = target;
-    const holding = this.keys.has('KeyE') && target && !p.moving;
     for (const o of this.objectives) {
       if (o.done) continue;
-      if (o === target && holding) {
-        o.progress += dt;
-        if (o.progress >= o.dur) this.completeObjective(o);
-      } else if (o.progress > 0) {
-        o.progress = Math.max(0, o.progress - dt * 1.6);
-      }
+      if (o === target) continue;
+      if (o.progress > 0) o.progress = Math.max(0, o.progress - dt * 1.6);
     }
+    this.interactTarget = target;
   }
 
   completeObjective(o) {
@@ -465,6 +567,7 @@ export class Game {
     o.progress = o.dur;
     this._hudDirty = true;
     this.sound.objective();
+    this.fx({ k: 'objective', x: Math.round(o.x), y: Math.round(o.y) });
     if (o.type === 'destroy') {
       this.explode(o.x, o.y);
       this.makeNoise(o.x, o.y, 760, 'shot');
@@ -483,6 +586,7 @@ export class Game {
   }
 
   explode(x, y) {
+    this.fx({ k: 'explode', x: Math.round(x), y: Math.round(y) });
     this.shakeAmt = 15;
     this.alertFlash = 0.8;
     this.particles.push(new Particle(x, y, 0, 0, 0.22, '255,230,170', 30, 'flash', 0));
@@ -513,8 +617,9 @@ export class Game {
       this._lastAlarmAt = this.time;
       this.sound.alarm();
       this.sound.detected();
+      this.fx({ k: 'alarm' });
     }
-    const p = this.player;
+    const p = guard.target || this.player;
     for (const other of this.guards) {
       if (other === guard || other.dead || other.state === 'alert') continue;
       const d = dist(other.x, other.y, guard.x, guard.y);
@@ -553,6 +658,7 @@ export class Game {
   }
 
   addImpact(x, y, angle) {
+    this.fx({ k: 'impact', x: Math.round(x), y: Math.round(y), a: Math.round(angle * 100) / 100 });
     for (let i = 0; i < 5; i++) {
       const a = angle + Math.PI + (Math.random() - 0.5) * 1.7;
       const s = 50 + Math.random() * 170;
@@ -562,6 +668,7 @@ export class Game {
   }
 
   addBlood(x, y, angle, n = 8) {
+    this.fx({ k: 'blood', x: Math.round(x), y: Math.round(y), a: Math.round(angle * 100) / 100 });
     for (let i = 0; i < n; i++) {
       const a = angle + (Math.random() - 0.5) * 2.4;
       const s = 40 + Math.random() * 150;
@@ -577,16 +684,211 @@ export class Game {
     this.shakeAmt = Math.min(18, this.shakeAmt + amount);
   }
 
-  onPlayerHurt(amount, fromX, fromY) {
-    this.damageFlash = Math.min(0.75, this.damageFlash + 0.18 + amount / 240);
-    this.shakeAmt = Math.min(18, this.shakeAmt + 2.4);
-    this.sound.hurt();
+  onPlayerHurt(p, amount) {
+    if (p === this.player) {
+      this.damageFlash = Math.min(0.75, this.damageFlash + 0.18 + amount / 240);
+      this.shakeAmt = Math.min(18, this.shakeAmt + 2.4);
+      this.sound.hurt();
+    }
+    this.fx('hurt', p.x, p.y, p.id);
     this._hudDirty = true;
   }
 
-  onPlayerDeath() {
-    this.alertFlash = 0.9;
-    this.sound.lose();
+  onPlayerDeath(p) {
+    if (p === this.player) {
+      this.alertFlash = 0.9;
+      this.sound.lose();
+    }
+    this.fx('dead', p.x, p.y, p.id);
+  }
+
+  nearPlayer(x, y, radius) {
+    return this.players.some((p) => dist(p.x, p.y, x, y) < radius);
+  }
+
+  // ---- co-op networking -------------------------------------------------
+
+  fx(ev) {
+    if (this.mode !== 'host') return;
+    if (this.fxQueue.length > 140) return;
+    this.fxQueue.push(ev);
+  }
+
+  snapshot() {
+    const r1 = (v) => Math.round(v * 10) / 10;
+    const r2 = (v) => Math.round(v * 100) / 100;
+    const ev = this.fxQueue;
+    this.fxQueue = [];
+    return {
+      t: 'snap',
+      tm: r2(this.time),
+      p: this.players.map((p) => [p.id, r1(p.x), r1(p.y), r2(p.angle), Math.round(p.hp), p.wi,
+        (p.crouching ? 1 : 0) | (p.sprinting ? 2 : 0) | (p.moving ? 4 : 0) | (p.dead ? 8 : 0),
+        r2(p.reloadT)]),
+      g: this.guards.map((gd) => [r1(gd.x), r1(gd.y), r2(gd.angle), gd.state,
+        r2(gd.detect), gd.dead ? 1 : 0]),
+      b: this.bullets.map((b) => [r1(b.px), r1(b.py), r1(b.x), r1(b.y), b.color]),
+      o: this.objectives.map((o) => (o.done ? 1 : r2(o.progress))),
+      pk: this.pickups.map((pk) => (pk.taken ? 1 : 0)),
+      x: this.extractionActive ? 1 : 0,
+      ph: this.phase,
+      st: this.stats,
+      ev,
+    };
+  }
+
+  guardRoster() {
+    return this.guards.map((gd) => [gd.type, Math.floor(gd.x / TS), Math.floor(gd.y / TS),
+      Math.round(gd.angle * 100) / 100]);
+  }
+
+  startClient(levelIndex, opts) {
+    this.start(levelIndex, { mode: 'client', players: opts.players, localId: opts.localId });
+    this.guards = (opts.guards || []).map((row, i) => {
+      const gd = new Guard(row[1], row[2], { x: row[1], y: row[2], type: row[0] });
+      gd.idx = i;
+      gd.patrol = null;
+      gd.angle = row[3] || 0;
+      gd.x = (row[1] + 0.5) * TS;
+      gd.y = (row[2] + 0.5) * TS;
+      return gd;
+    });
+    this.acc = 0;
+    this.cb.onStart && this.cb.onStart(levelIndex);
+  }
+
+  smoothNet(dt) {
+    const k = 1 - Math.exp(-dt * 20);
+    for (const p of this.players) {
+      if (p.nx == null) continue;
+      const kk = p === this.player ? Math.min(1, k * 2.2) : k;
+      p.x += (p.nx - p.x) * kk;
+      p.y += (p.ny - p.y) * kk;
+      let da = p.na - p.angle;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      p.angle += da * k;
+      p.muzzleT = Math.max(0, p.muzzleT - dt);
+      p.recoil = Math.max(0, p.recoil - dt * 60);
+      if (p.dead) p.deathT += dt;
+      if (p.moving) p.walkPhase = (p.walkPhase || 0) + dt * 9;
+    }
+    for (const gd of this.guards) {
+      if (gd.nx == null) continue;
+      gd.x += (gd.nx - gd.x) * k;
+      gd.y += (gd.ny - gd.y) * k;
+      let da = gd.na - gd.angle;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      gd.angle += da * k;
+      gd.hitFlash = Math.max(0, gd.hitFlash - dt * 4);
+    }
+  }
+
+  applySnapshot(s) {
+    this.time = s.tm;
+    for (const row of s.p) {
+      const [id, x, y, a, hp, wi, fl, rl] = row;
+      let p = this.players.find((q) => q.id === id);
+      if (!p) {
+        const who = this.roster ? this.roster.find((r) => r.id === id) : null;
+        p = new Player(x, y, id, (who && who.name) || 'AGENT');
+        this.players.push(p);
+      }
+      if (!p.netInit) {
+        p.netInit = true;
+        p.x = x; p.y = y; p.angle = a;
+      }
+      p.nx = x; p.ny = y; p.na = a;
+      p.hp = hp;
+      p.wi = wi;
+      p.crouching = !!(fl & 1);
+      p.sprinting = !!(fl & 2);
+      p.moving = !!(fl & 4);
+      p.dead = !!(fl & 8);
+      p.reloadT = rl;
+      if (p.dead) p.deathT = 2;
+    }
+    let det = 0;
+    s.g.forEach((row, i) => {
+      const gd = this.guards[i];
+      if (!gd) return;
+      if (!gd.netInit) { gd.netInit = true; gd.x = row[0]; gd.y = row[1]; gd.angle = row[2]; }
+      gd.nx = row[0];
+      gd.ny = row[1];
+      gd.na = row[2];
+      gd.state = row[3];
+      gd.detect = row[4];
+      gd.dead = !!row[5];
+      if (!gd.dead && gd.detect > det) det = gd.detect;
+    });
+    this.detection = det;
+    this.bullets = s.b.map(([px, py, x, y, c]) => ({
+      px, py, x, y, color: c, vx: (x - px) * 20, vy: (y - py) * 20,
+    }));
+    s.o.forEach((v, i) => {
+      const o = this.objectives[i];
+      if (!o) return;
+      o.done = v === 1;
+      o.progress = v === 1 ? o.dur : v;
+    });
+    if (s.pk) s.pk.forEach((v, i) => { if (this.pickups[i]) this.pickups[i].taken = !!v; });
+    this.extractionActive = !!s.x;
+    this.stats = s.st;
+    this.phase = s.ph;
+    this.applyEvents(s.ev || []);
+  }
+
+  applyEvents(list) {
+    const near = (x, y, r = 1250) => dist(this.player.x, this.player.y, x, y) < r;
+    for (const ev of list) {
+      switch (ev.k) {
+        case 'shot':
+          this.addMuzzle(ev.x, ev.y, ev.a, ev.s === 'silenced' ? 0.55 : 0.9);
+          if (near(ev.x, ev.y)) this.sound.shot(ev.s || 'rifle');
+          break;
+        case 'impact':
+          this.addImpact(ev.x, ev.y, ev.a);
+          break;
+        case 'blood':
+          this.addBlood(ev.x, ev.y, ev.a);
+          break;
+        case 'knife':
+          this.addSlash(ev.x, ev.y, ev.a);
+          if (near(ev.x, ev.y)) this.sound.knife();
+          break;
+        case 'explode':
+          this.explode(ev.x, ev.y);
+          break;
+        case 'alarm':
+          this.alertFlash = 1;
+          this.alertBannerT = 3.2;
+          this.el.alertBanner.classList.add('on');
+          this.sound.alarm();
+          this.sound.detected();
+          break;
+        case 'objective':
+          this.sound.objective();
+          this.toast('OBJECTIVE COMPLETE', 2200);
+          break;
+        case 'pickup':
+          if (near(ev.x, ev.y, 700)) this.sound.pickup();
+          break;
+        case 'hurt':
+          if (ev.id === this.localId) {
+            this.damageFlash = Math.min(0.75, this.damageFlash + 0.3);
+            this.shakeAmt = Math.min(18, this.shakeAmt + 2.4);
+            this.sound.hurt();
+          }
+          break;
+        case 'dead':
+          if (ev.id === this.localId) this.alertFlash = 0.9;
+          break;
+        case 'toast':
+          this.toast(ev.m, 2600);
+          break;
+        default:
+          break;
+      }
+    }
   }
 
   toast(msg, ms = 2200) {

@@ -1,0 +1,11 @@
+node_modules/
+package-lock.json
+tools/shots/
+*.log
+__pycache__/
+dist/
+.secrets/
+android/assets/
+android/build/
+pc/webapp/
+pc/node_modules/

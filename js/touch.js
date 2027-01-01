@@ -121,12 +121,12 @@ export function initTouch(game) {
   press(document.getElementById('tFire'), () => { state.btnFire = true; }, () => { state.btnFire = false; });
   press(document.getElementById('tPause'), () => game.togglePause());
   press(document.getElementById('tInteract'), () => game.keys.add('KeyE'), () => game.keys.delete('KeyE'));
-  press(document.getElementById('tReload'), () => { if (game.player) game.player.startReload(game); });
+  press(document.getElementById('tReload'), () => { game._wantReload = true; });
   press(document.getElementById('tCrouch'), () => {
     state.crouch = !state.crouch;
     document.getElementById('tCrouch').classList.toggle('on', state.crouch);
   });
   press(document.getElementById('tWeapon'), () => {
-    if (game.player) game.selectWeapon((game.player.wi + 1) % game.player.weapons.length);
+    if (game.player) game._wantWeapon = (game.player.wi + 1) % game.player.weapons.length;
   });
 }

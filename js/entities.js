@@ -21,7 +21,9 @@ function turnToward(a, target, maxStep) {
 }
 
 export class Player {
-  constructor(x, y) {
+  constructor(x, y, id = 1, name = 'VECTOR') {
+    this.id = id;
+    this.name = name;
     this.x = x;
     this.y = y;
     this.r = 11;
@@ -41,10 +43,17 @@ export class Player {
     this.deathT = 0;
     this.lastHit = 0;
     this.muzzleT = 0;
+    this.act = false;
   }
 
   weapon() {
     return this.weapons[this.wi];
+  }
+
+  setWeapon(i) {
+    if (i < 0 || i >= this.weapons.length || i === this.wi) return;
+    this.wi = i;
+    this.reloadT = 0;
   }
 
   update(g, dt, input) {
@@ -55,6 +64,10 @@ export class Player {
       this.deathT += dt;
       return;
     }
+
+    if (input.wi != null) this.setWeapon(input.wi);
+    if (input.reload) this.startReload(g);
+    this.act = !!input.interact;
 
     this.angle = input.aim;
 
@@ -128,6 +141,7 @@ export class Player {
     const my = this.y + Math.sin(this.angle) * 22;
     g.addBullet(new Bullet(mx, my, Math.cos(a) * w.speed, Math.sin(a) * w.speed, w.dmg, true, w.tracer));
     g.sound.shot(w.sound);
+    g.fx({ k: 'shot', x: Math.round(mx), y: Math.round(my), a: Math.round(a * 100) / 100, s: w.sound });
     g.makeNoise(this.x, this.y, w.noise, 'shot');
     g.addMuzzle(mx, my, a, w.sound === 'silenced' ? 0.55 : 1);
     g.shake(w.recoil);
@@ -154,23 +168,26 @@ export class Player {
       g.addBlood(target.x, target.y, this.angle);
       g.shake(1.2);
     } else {
-      g.addSlash(this.x + Math.cos(this.angle) * 30, this.y + Math.sin(this.angle) * 30, this.angle);
+      const sx = this.x + Math.cos(this.angle) * 30;
+      const sy = this.y + Math.sin(this.angle) * 30;
+      g.addSlash(sx, sy, this.angle);
+      g.fx({ k: 'knife', x: Math.round(sx), y: Math.round(sy), a: Math.round(this.angle * 100) / 100 });
     }
   }
 
   damage(g, amount, fromX, fromY) {
     if (this.dead) return;
     this.hp = Math.max(0, this.hp - amount);
-    g.onPlayerHurt(amount, fromX, fromY);
+    g.onPlayerHurt(this, amount, fromX, fromY);
     if (this.hp <= 0) {
       this.dead = true;
       this.deathT = 0;
-      g.onPlayerDeath();
+      g.onPlayerDeath(this);
     }
   }
 }
 
-const GUARD_TYPES = {
+export const GUARD_TYPES = {
   pistol: { hp: 100, range: 430, fov: 1.9, speed: 74, chaseSpeed: 120, dmg: 12, rate: 1.0, accuracy: 0.1, burst: 1, reaction: 0.55 },
   smg: { hp: 100, range: 460, fov: 1.95, speed: 76, chaseSpeed: 122, dmg: 9, rate: 1.1, accuracy: 0.16, burst: 4, reaction: 0.45 },
   rifle: { hp: 100, range: 560, fov: 1.75, speed: 70, chaseSpeed: 114, dmg: 15, rate: 0.85, accuracy: 0.09, burst: 2, reaction: 0.5 },
@@ -211,17 +228,41 @@ export class Guard {
     this.wasAlert = false;
     this.hitFlash = 0;
     this.idx = 0;
+    this.target = null;
+  }
+
+  // Nearest player this guard can actually see right now.
+  scanTarget(g) {
+    let best = null;
+    let bestD = Infinity;
+    for (const p of g.players) {
+      if (p.dead) continue;
+      const d = dist(this.x, this.y, p.x, p.y);
+      if (d > this.range || d >= bestD) continue;
+      const a = Math.atan2(p.y - this.y, p.x - this.x);
+      if (Math.abs(angleDiff(this.angle, a)) > this.fov / 2 && d >= 78) continue;
+      if (!g.world.lineOfSight(this.x, this.y, p.x, p.y)) continue;
+      best = p;
+      bestD = d;
+    }
+    return best;
+  }
+
+  // The player this guard is after: its last target if still alive, else the nearest one.
+  tgt(g) {
+    if (this.target && !this.target.dead) return this.target;
+    let best = this.target || g.player;
+    let bestD = Infinity;
+    for (const p of g.players) {
+      if (p.dead) continue;
+      const d = dist(this.x, this.y, p.x, p.y);
+      if (d < bestD) { bestD = d; best = p; }
+    }
+    return best;
   }
 
   seesPlayer(g) {
-    const p = g.player;
-    if (p.dead) return false;
-    const d = dist(this.x, this.y, p.x, p.y);
-    if (d > this.range) return false;
-    const a = Math.atan2(p.y - this.y, p.x - this.x);
-    const inFov = Math.abs(angleDiff(this.angle, a)) <= this.fov / 2 || d < 78;
-    if (!inFov) return false;
-    return g.world.lineOfSight(this.x, this.y, p.x, p.y);
+    return this.scanTarget(g) !== null;
   }
 
   update(g, dt) {
@@ -229,18 +270,21 @@ export class Guard {
     this.hitFlash = Math.max(0, this.hitFlash - dt * 4);
     this.fireCd -= dt;
     this.reactionT = Math.max(0, this.reactionT - dt);
-    const p = g.player;
+    const seen = this.scanTarget(g);
+    if (seen) this.target = seen;
+    const p = this.tgt(g);
     const d = dist(this.x, this.y, p.x, p.y);
-    const canSee = this.seesPlayer(g);
+    const canSee = seen !== null;
+    const seenP = seen || p;
 
     if (canSee) {
       let rate = 2.3 * clamp(1.3 - d / this.range, 0.2, 1);
-      if (p.crouching) rate *= 0.62;
-      if (g.world.concealAt(p.x, p.y)) rate *= 0.3;
-      if (p.sprinting) rate *= 1.45;
-      if (p.weapon().id === 'knife' && d < 160) rate *= 1.4;
+      if (seenP.crouching) rate *= 0.62;
+      if (g.world.concealAt(seenP.x, seenP.y)) rate *= 0.3;
+      if (seenP.sprinting) rate *= 1.45;
+      if (seenP.weapon().id === 'knife' && d < 160) rate *= 1.4;
       this.detect = Math.min(1, this.detect + rate * dt);
-      this.lastSeen = { x: p.x, y: p.y };
+      this.lastSeen = { x: seenP.x, y: seenP.y };
       if (this.reactionT <= 0 && this.state !== 'alert') this.reactionT = this.reaction;
     } else {
       this.detect = Math.max(0, this.detect - 0.4 * dt);
@@ -340,14 +384,14 @@ export class Guard {
   updateIdle(g, dt) {
     this.scanT += dt;
     this.angle = this.homeAngle + Math.sin(this.scanT * 0.55) * 0.7;
-    const p = g.player;
+    const p = this.tgt(g);
     if (dist(this.x, this.y, p.x, p.y) < 90 && !p.dead && g.world.lineOfSight(this.x, this.y, p.x, p.y)) {
       this.face(p.x, p.y, dt, 4);
     }
   }
 
   updateSuspicious(g, dt, d, canSee) {
-    const p = g.player;
+    const p = this.tgt(g);
     if (canSee) {
       this.face(p.x, p.y, dt, 7);
       if (this.detect > 0.97) return;
@@ -406,11 +450,11 @@ export class Guard {
     this.alertT = 0;
     this.reactionT = Math.max(this.reactionT, 0.12);
     this.wasAlert = true;
-    if (this.moveGoal == null) this.moveGoal = { x: g.player.x, y: g.player.y };
+    if (this.moveGoal == null) { const p = this.tgt(g); this.moveGoal = { x: p.x, y: p.y }; }
   }
 
   updateAlert(g, dt, d, canSee) {
-    const p = g.player;
+    const p = this.tgt(g);
     if (canSee) {
       this.alertT = 0;
       this.lastSeen = { x: p.x, y: p.y };
@@ -431,7 +475,7 @@ export class Guard {
 
   chase(g, dt) {
     this.repathT -= dt;
-    const goal = this.lastSeen || { x: g.player.x, y: g.player.y };
+    const goal = this.lastSeen || { x: this.tgt(g).x, y: this.tgt(g).y };
     if (!this.moveGoal || Math.hypot(this.moveGoal.x - goal.x, this.moveGoal.y - goal.y) > 70 || this.repathT <= 0) {
       this.repathT = 0.9;
       this.setGoal(g, goal.x, goal.y);
@@ -459,7 +503,7 @@ export class Guard {
   }
 
   shoot(g) {
-    const p = g.player;
+    const p = this.tgt(g);
     if (p.dead) return;
     const d = dist(this.x, this.y, p.x, p.y);
     const base = Math.atan2(p.y - this.y, p.x - this.x);
@@ -469,6 +513,7 @@ export class Guard {
     const my = this.y + Math.sin(a) * 20;
     g.addBullet(new Bullet(mx, my, Math.cos(a) * 1400, Math.sin(a) * 1400, this.dmg, false, '#ffab7c', this));
     g.addMuzzle(mx, my, a, this.type === 'sniper' ? 1.2 : 0.85);
+    g.fx({ k: 'shot', x: Math.round(mx), y: Math.round(my), a: Math.round(a * 100) / 100, s: 'rifle' });
     g.makeNoise(this.x, this.y, 520, 'shot');
     if (d < 1100) g.sound.shot(this.type === 'pistol' ? 'pistol' : 'rifle');
     g.shake(0.6);
@@ -546,7 +591,7 @@ export class Bullet {
       if (g.world.blocksSightAt(nx, ny)) {
         this.x = nx; this.y = ny;
         g.addImpact(nx, ny, Math.atan2(this.vy, this.vx));
-        if (dist(g.player.x, g.player.y, nx, ny) < 900) g.sound.hit();
+        if (g.nearPlayer(nx, ny, 900)) g.sound.hit();
         this.dead = true;
         return;
       }
@@ -561,8 +606,9 @@ export class Bullet {
           }
         }
       } else {
-        const p = g.player;
-        if (!p.dead && segCircle(this.x, this.y, nx, ny, p.x, p.y, p.r + 1)) {
+        for (const p of g.players) {
+          if (p.dead) continue;
+          if (!segCircle(this.x, this.y, nx, ny, p.x, p.y, p.r + 1)) continue;
           p.damage(g, this.dmg, this.x, this.y);
           g.addImpact(nx, ny, Math.atan2(this.vy, this.vx));
           this.dead = true;

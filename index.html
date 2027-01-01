@@ -181,19 +181,54 @@
         </div>
       </div>
       <div class="titleRight">
-        <div class="missions" id="missionCards"></div>
-        <div class="btnrow">
-          <button class="btn primary" id="btnContinue" data-action="continue">CONTINUE</button>
-          <button class="btn" data-action="help">HOW TO PLAY</button>
-          <button class="btn ghost small" data-action="mute">SOUND: ON</button>
-          <button class="btn ghost small" data-action="music">MUSIC: ON</button>
+        <div id="coopBar" class="coopBar hidden">
+          <span class="coopLabel" id="coopKind">LAN</span>
+          <div class="coopPlayers" id="coopPlayers"></div>
+          <b id="coopShare">—</b>
+          <span class="coopState" id="coopState"></span>
+          <button class="btn ghost small" data-action="coopLeave">LEAVE</button>
         </div>
+        <div class="missions" id="missionCards"></div>
       </div>
+    </div>
+    <div class="btnrow titleActions">
+      <button class="btn primary" id="btnContinue" data-action="continue">CONTINUE</button>
+      <button class="btn" data-action="help">HOW TO PLAY</button>
+      <button class="btn ghost small coopEntry" data-action="host">HOST CO-OP</button>
+      <button class="btn ghost small coopEntry" data-action="join">JOIN CO-OP</button>
+      <button class="btn ghost small" data-action="mute">SOUND: ON</button>
+      <button class="btn ghost small" data-action="music">MUSIC: ON</button>
     </div>
     <div class="footer">CLICK A MISSION TO DEPLOY</div>
     <div class="creditWrap">
       <div class="credit">Music: Kevin MacLeod (incompetech.com) · CC BY 4.0</div>
-      <div class="credit copy" id="copyrightLine">© 2026 <a href="https://twitter.com/moonspiid" target="_blank" rel="noopener noreferrer">moonspiid</a></div>
+      <div class="credit copy" id="copyrightLine">© 2026 <a href="https://twitter.com/moonspiid" target="_blank" rel="noopener noreferrer">moonspiid</a> · v2.0 · solo + co-op</div>
+    </div>
+  </div>
+
+  <!-- CO-OP -->
+  <div id="screenCoop" class="screen hidden">
+    <div class="tag">CO-OP // UP TO 4 AGENTS</div>
+    <h1 style="font-size:clamp(22px,3.4vw,36px)" id="coopTitle">JOIN A SESSION</h1>
+    <div class="divider"></div>
+    <div class="coopHint" id="coopHint"></div>
+    <div class="coopForm">
+      <label class="field"><span>CALLSIGN</span><input id="coopName" maxlength="14" autocomplete="off" value="VECTOR"></label>
+      <label class="field" id="coopAddrRow"><span>HOST ADDRESS</span><input id="coopAddr" maxlength="64" autocomplete="off" placeholder="192.168.1.20:12000"></label>
+      <label class="field hidden" id="coopCodeRow"><span>ROOM CODE</span><input id="coopCode" maxlength="6" autocomplete="off" placeholder="ABCD"></label>
+      <div class="coopAuto hidden" id="coopShareAuto">
+        <span class="coopLabel">ADDRESS TO SHARE</span>
+        <b id="coopShareAutoVal">—</b>
+        <button class="linkBtn" data-action="copyShare">COPY</button>
+        <button class="linkBtn" data-action="editShare">CHANGE</button>
+      </div>
+      <div class="coopWarn hidden" id="coopShareWarn"></div>
+      <label class="field hidden" id="coopShareRow"><span>YOUR OWN ADDRESS</span><input id="coopShareAddr" maxlength="64" autocomplete="off" placeholder="192.168.1.20:12000"></label>
+    </div>
+    <div class="coopStatus" id="coopStatus"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="coopGo" data-action="coopConnect">CONNECT</button>
+      <button class="btn ghost" data-action="backToTitle">BACK</button>
     </div>
   </div>
 
@@ -211,8 +246,9 @@
       <div><b>1 / 2 / 3</b></div><div>knife / SD pistol / SMG</div>
       <div><b>Shift</b></div><div>sprint (loud)</div>
       <div><b>Ctrl</b> or <b>C</b></div><div>crouch (quiet)</div>
+      <div><b>T</b></div><div>tactical map</div>
       <div><b>M</b></div><div>mute</div>
-      <div><b>Esc</b></div><div>pause</div>
+      <div><b>Esc</b></div><div>pause (leaves a co-op session)</div>
     </div>
     <div class="helpGrid touchOnly">
       <div><b>Left stick</b></div><div>move</div>
@@ -222,7 +258,8 @@
       <div><b>RELOAD</b></div><div>reload</div>
       <div><b>CROUCH</b></div><div>stay quiet</div>
       <div><b>WEAPON</b></div><div>switch gun</div>
-      <div><b>PAUSE</b></div><div>pause</div>
+      <div><b>Minimap</b></div><div>open the tactical map</div>
+      <div><b>PAUSE</b></div><div>pause (leaves a co-op session)</div>
     </div>
     <div class="divider"></div>
     <div class="missionInfo" style="font-size:11.5px">
@@ -233,6 +270,13 @@
     <div class="missionInfo touchOnlyBlock" style="font-size:10.5px">
       VECTOR turns toward your aim; when you fire he auto-aims at the closest enemy in line of sight.
     </div>
+    <div class="missionInfo coopHelp" style="font-size:11.5px;margin-top:6px">
+      <b>CO-OP</b> — HOST CO-OP shows a 4 character code, JOIN CO-OP asks for it. Objectives
+      and alarms are shared, every living agent must reach the extraction, and <b>Esc</b>
+      leaves. An agent who goes down leaves a <span class="warn">red cross</span> on the map
+      and on the edge of the screen: walk back to the body.
+    </div>
+    <div class="credit">Music: Kevin MacLeod (incompetech.com) · CC BY 4.0</div>
     <div class="btnrow"><button class="btn primary" data-action="backToTitle">BACK</button></div>
   </div>
 
@@ -255,8 +299,9 @@
     <h1 style="font-size:clamp(26px,4vw,44px)">MISSION IN PROGRESS</h1>
     <div class="divider"></div>
     <div class="btnrow">
-      <button class="btn primary" data-action="resume">RESUME</button>
-      <button class="btn" data-action="restart">RESTART</button>
+      <button class="btn primary" id="btnResume" data-action="resume">RESUME</button>
+      <button class="btn" id="btnRestart" data-action="restart">RESTART</button>
+      <button class="btn ghost hidden" id="btnLeaveCoop" data-action="coopLeave">LEAVE CO-OP</button>
       <button class="btn ghost" data-action="quit">QUIT</button>
     </div>
   </div>
