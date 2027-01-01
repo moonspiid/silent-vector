@@ -85,9 +85,9 @@ export class Player {
     this.crouching = !!input.crouch && !input.sprint;
     this.sprinting = !!input.sprint && !this.crouching && (input.mx !== 0 || input.my !== 0);
 
-    let speed = 156;
-    if (this.crouching) speed = 82;
-    else if (this.sprinting) speed = 238;
+    let speed = 200;
+    if (this.crouching) speed = 106;
+    else if (this.sprinting) speed = 320;
 
     const len = Math.hypot(input.mx, input.my);
     this.moving = len > 0;

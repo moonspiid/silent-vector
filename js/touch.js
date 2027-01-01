@@ -23,7 +23,7 @@ export function initTouch(game) {
   game.touch = state;
 
   const half = () => window.innerWidth / 2;
-  const maxDrag = 54;
+  const maxDrag = 44;
 
   function aimAt(x, y) {
     const p = game.player;
@@ -70,7 +70,7 @@ export function initTouch(game) {
       }
       state.mx = clamp(dx / maxDrag, -1, 1);
       state.my = clamp(dy / maxDrag, -1, 1);
-      if (Math.hypot(state.mx, state.my) < 0.12) { state.mx = 0; state.my = 0; }
+      if (Math.hypot(state.mx, state.my) < 0.1) { state.mx = 0; state.my = 0; }
     } else if (e.pointerId === state.aimId) {
       aimAt(e.clientX, e.clientY);
     }
