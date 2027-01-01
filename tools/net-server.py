@@ -32,6 +32,12 @@ GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 MAX_PLAYERS = 4          # host plus three agents
 MAX_FRAME = 64 * 1024    # a snapshot is ~600 bytes; anything near this is abuse
 MAX_MSGS_PER_SEC = 240   # the host sends 20 snaps/s, a client 30 inputs/s
+MAX_MESSAGE = 32 * 1024  # hard cap on a reassembled message, fragments included
+MAX_FRAGMENTS = 64       # a message split into more pieces is not one of ours
+MAX_BAD_MESSAGES = 20    # garbage in a row: stop talking to that socket
+CLOSE_PROTOCOL = 1002
+CLOSE_POLICY = 1008
+CLOSE_TOO_BIG = 1009
 
 
 def lan_ip():
@@ -83,6 +89,26 @@ class Peer:
                 self.sock.sendall(bytes(head) + data)
             except OSError:
                 self.alive = False
+
+    def close(self, code=1000, reason=b''):
+        payload = struct.pack('>H', code) + reason
+        head = bytearray([0x88])
+        n = len(payload)
+        if n < 126:
+            head.append(n)
+        else:
+            head.append(126)
+            head += struct.pack('>H', n)
+        with self.lock:
+            try:
+                self.sock.sendall(bytes(head) + payload)
+            except OSError:
+                pass
+        self.alive = False
+        try:
+            self.sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
 
     def send_pong(self, payload):
         head = bytearray([0x8A])
@@ -209,46 +235,120 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             HUB.remove(peer)
             self.close_connection = True
 
+    def read_exact(self, rf, n):
+        data = rf.read(n)
+        while len(data) < n:
+            more = rf.read(n - len(data))
+            if not more:
+                raise OSError('connection closed mid frame')
+            data += more
+        return data
+
+    def unmask(self, data, mask):
+        if not data:
+            return b''
+        out = bytearray(data)
+        for i in range(len(out)):
+            out[i] ^= mask[i & 3]
+        return bytes(out)
+
+    def spent(self, peer):
+        # per second frame budget: a flood costs the sender its socket
+        peer.window_count += 1
+        now = time.time()
+        if now - peer.window_start >= 1.0:
+            peer.window_start = now
+            peer.window_count = 1
+            return True
+        return peer.window_count <= MAX_MSGS_PER_SEC
+
     def ws_loop(self, peer):
         rf = self.rfile
-        buf = b''
+        parts = []
+        size = 0
+        frags = 0
+        in_message = False
+        bad = 0
         while peer.alive:
-            head = rf.read(2)
-            if len(head) < 2:
-                break
+            head = self.read_exact(rf, 2)
+            fin = bool(head[0] & 0x80)
             opcode = head[0] & 0x0F
+            if head[0] & 0x70:
+                # RSV bits set: no extension was negotiated
+                peer.close(CLOSE_PROTOCOL, b'rsv')
+                break
             masked = head[1] & 0x80
             n = head[1] & 0x7F
             if n == 126:
-                n = struct.unpack('>H', rf.read(2))[0]
+                n = struct.unpack('>H', self.read_exact(rf, 2))[0]
             elif n == 127:
-                n = struct.unpack('>Q', rf.read(8))[0]
-            if not masked or n > MAX_FRAME:
+                n = struct.unpack('>Q', self.read_exact(rf, 8))[0]
+            if not masked:
+                peer.close(CLOSE_PROTOCOL, b'unmasked')
                 break
-            peer.window_count += 1
-            now = time.time()
-            if now - peer.window_start >= 1.0:
-                peer.window_start = now
-                peer.window_count = 1
-            elif peer.window_count > MAX_MSGS_PER_SEC:
+            # refuse the size before reading a single byte of payload
+            if n > MAX_FRAME or n > MAX_MESSAGE:
+                peer.close(CLOSE_TOO_BIG, b'frame')
                 break
-            mask = rf.read(4)
-            data = bytearray(rf.read(n))
-            for i in range(n):
-                data[i] ^= mask[i & 3]
-            if opcode == 0x8:
+            if not self.spent(peer):
+                peer.close(CLOSE_POLICY, b'flood')
                 break
-            if opcode == 0x9:
-                peer.send_pong(bytes(data))
+
+            if opcode >= 0x8:
+                # control frames may sit between fragments, but never split
+                if not fin or n > 125:
+                    peer.close(CLOSE_PROTOCOL, b'control')
+                    break
+                mask = self.read_exact(rf, 4)
+                data = self.unmask(self.read_exact(rf, n), mask)
+                if opcode == 0x8:
+                    peer.alive = False
+                    break
+                if opcode == 0x9:
+                    peer.send_pong(data)
+                    continue
+                if opcode == 0xA:
+                    continue
+                peer.close(CLOSE_PROTOCOL, b'opcode')
+                break
+
+            if opcode == 0x0:
+                if not in_message:
+                    peer.close(CLOSE_PROTOCOL, b'orphan continuation')
+                    break
+            elif opcode in (0x1, 0x2):
+                if in_message:
+                    peer.close(CLOSE_PROTOCOL, b'nested message')
+                    break
+                in_message = True
+            else:
+                peer.close(CLOSE_PROTOCOL, b'opcode')
+                break
+
+            mask = self.read_exact(rf, 4)
+            data = self.unmask(self.read_exact(rf, n), mask)
+            size += n
+            frags += 1
+            if size > MAX_MESSAGE or frags > MAX_FRAGMENTS:
+                # the buffer never grows past MAX_MESSAGE, whatever the sender does
+                peer.close(CLOSE_TOO_BIG, b'message')
+                break
+            parts.append(data)
+            if not fin:
                 continue
-            if opcode not in (0x1, 0x2):
-                continue
-            buf += bytes(data)
+
+            raw = b''.join(parts)
+            parts, size, frags = [], 0, 0
+            in_message = False
             try:
-                msg = json.loads(buf)
-                buf = b''
+                msg = json.loads(raw)
             except ValueError:
+                bad += 1
+                if bad >= MAX_BAD_MESSAGES:
+                    peer.close(CLOSE_PROTOCOL, b'garbage')
+                    break
                 continue
+            bad = 0
             self.handle_msg(peer, msg)
 
     def handle_msg(self, peer, msg):
