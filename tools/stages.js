@@ -67,7 +67,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         badGuards: g.guards.filter((gd) => g.world.solidAt(gd.x, gd.y)).length,
       };
     });
-    const expectedTrack = i === 0 ? 'mission.mp3' : 'stage' + (i + 1) + '.mp3';
+    const expectedTrack = 'mission' + (i + 1) + '.mp3';
     check(`${lv.code} loads`, info.state === 'playing' && info.w === lv.w && info.h === lv.h, JSON.stringify({ state: info.state, w: info.w, h: info.h }));
     check(`${lv.code} objectives`, info.objectives === lv.objectives, `${info.objectives}/${lv.objectives}`);
     const expectedGuards = lv.guards + i * 6;

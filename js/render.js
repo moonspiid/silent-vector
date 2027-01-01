@@ -1410,11 +1410,14 @@ export class Renderer {
       if (gd.dead) continue;
       const near = dist(game.player.x, game.player.y, gd.x, gd.y) < 520;
       const seen = gd.state === 'alert' || near || opts.all;
-      if (!seen) continue;
+      if (!seen && !opts.faint) continue;
       const alert = gd.state === 'alert';
       const x = map.x(gd.x), y = map.y(gd.y);
       const r = opts.dot * (alert ? 1.4 : 1.2);
       ctx.save();
+      // a guard out of sight stays on the map, drawn dim: you follow the patrol
+      // without getting the exact contact a spot would give
+      if (!seen) ctx.globalAlpha = 0.3;
       ctx.shadowColor = alert ? 'rgba(255,40,40,1)' : 'rgba(255,70,70,0.85)';
       ctx.shadowBlur = opts.dot * (alert ? 5 : 3);
       ctx.fillStyle = alert ? '#ff1f1f' : '#ff4a4a';
@@ -1490,7 +1493,7 @@ export class Renderer {
     ctx.strokeStyle = 'rgba(125,255,178,0.16)';
     ctx.lineWidth = 1;
     ctx.strokeRect(map.ox + 0.5, map.oy + 0.5, map.mw - 1, map.mh - 1);
-    this.drawMapMarkers(ctx, game, map, { dot: 3, line: 1.5, all: false, labels: false });
+    this.drawMapMarkers(ctx, game, map, { dot: 3, line: 1.5, all: false, faint: true, labels: false });
 
     ctx.fillStyle = 'rgba(255,190,92,0.8)';
     ctx.font = '600 12px ui-monospace, monospace';

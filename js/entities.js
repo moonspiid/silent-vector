@@ -188,9 +188,9 @@ export class Player {
 }
 
 export const GUARD_TYPES = {
-  pistol: { hp: 100, range: 430, fov: 1.9, speed: 74, chaseSpeed: 120, dmg: 12, rate: 1.0, accuracy: 0.1, burst: 1, reaction: 0.55 },
-  smg: { hp: 100, range: 460, fov: 1.95, speed: 76, chaseSpeed: 122, dmg: 9, rate: 1.1, accuracy: 0.16, burst: 4, reaction: 0.45 },
-  rifle: { hp: 100, range: 560, fov: 1.75, speed: 70, chaseSpeed: 114, dmg: 15, rate: 0.85, accuracy: 0.09, burst: 2, reaction: 0.5 },
+  pistol: { hp: 100, range: 430, fov: 1.9, speed: 106, chaseSpeed: 172, dmg: 12, rate: 1.0, accuracy: 0.1, burst: 1, reaction: 0.55 },
+  smg: { hp: 100, range: 460, fov: 1.95, speed: 108, chaseSpeed: 174, dmg: 9, rate: 1.1, accuracy: 0.16, burst: 4, reaction: 0.45 },
+  rifle: { hp: 100, range: 560, fov: 1.75, speed: 102, chaseSpeed: 166, dmg: 15, rate: 0.85, accuracy: 0.09, burst: 2, reaction: 0.5 },
   sniper: { hp: 100, range: 980, fov: 0.85, speed: 0, chaseSpeed: 0, dmg: 50, rate: 2.4, accuracy: 0.02, burst: 1, reaction: 0.9 },
 };
 
