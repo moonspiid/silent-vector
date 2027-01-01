@@ -23,7 +23,9 @@ export class Sound {
     this._track = MISSION_TRACKS[0];
     this.musicEl = new Audio(this._track);
     this.musicEl.loop = true;
-    this.musicEl.preload = 'auto';
+    // nothing is fetched until a mission asks for its track: the title screen
+    // used to pull 2.3 MB of music before the first click
+    this.musicEl.preload = 'none';
     this._musicChain = null;
   }
 
@@ -244,6 +246,7 @@ export class Sound {
       if (this.music) this.stopMusic(0.3);
       this._track = src;
       this.musicEl.src = src;
+      this.musicEl.preload = 'auto';
       this.musicEl.load();
     }
     this.startMusic();
