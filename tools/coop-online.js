@@ -5,7 +5,10 @@
 //   COOP_URL=http://127.0.0.1:12021/ NODE_PATH=./node_modules node tools/coop-online.js
 const puppeteer = require('puppeteer-core');
 
-const URL = process.env.COOP_URL || 'http://127.0.0.1:12021/?online=1';
+// this file only makes sense in ONLINE mode: force it, otherwise a plain
+// COOP_URL silently tests the LAN screen and four checks fail for no reason
+const URL = (process.env.COOP_URL || 'http://127.0.0.1:12021/')
+  .split('?')[0] + '?online=1';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let pass = 0;

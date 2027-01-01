@@ -22,6 +22,10 @@ import http.server
 from urllib.parse import unquote, urlsplit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# the relay exists to serve the game, not the repository: keep sources and
+# tooling off the wire even on a trusted Wi-Fi
+PUBLIC_DIRS = ('/css/', '/js/', '/assets/', '/media/')
+PUBLIC_FILES = ('/', '/index.html', '/favicon.ico', '/README.md')
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 12000
 GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 
@@ -174,6 +178,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         # on the decoded path: "/%2egit/config" must not slip past it.
         clean = unquote(urlsplit(self.path).path)
         if '\x00' in clean or any(part.startswith('.') for part in clean.split('/')):
+            self.send_error(404, 'Not Found')
+            return
+        if clean not in PUBLIC_FILES and not clean.startswith(PUBLIC_DIRS):
             self.send_error(404, 'Not Found')
             return
         super().do_GET()
