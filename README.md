@@ -128,9 +128,9 @@ bundled relay — Python standard library only, nothing to install:
 python3 tools/net-server.py 12000     # prints http://<your-lan-ip>:12000/
 ```
 
-Windows players can double-click `start-server.bat`. On a host reachable from
-the internet, the same script serves the pages and relays the session; pass
-`?relay=wss://your-own-relay/ws` to point the game somewhere else.
+On a host reachable from the internet, the same script serves the pages and
+relays the session; pass `?relay=wss://your-own-relay/ws` to point the game
+somewhere else.
 
 ## Packages
 
@@ -143,9 +143,9 @@ One build, three thin shells. The installable files are attached to the
 | `SilentVector-Windows-x64.zip` | 120 MB | Electron, unzip and run `Silent Vector.exe` |
 | `SilentVector-Linux-x64.tar.gz` | 111 MB | Electron, extract and run `Silent Vector` |
 
-The desktop packages are built from this repository with
-`tools/build-apps.sh`. The Android package is prebuilt: its build scripts are
-kept in the `v2.0` tag rather than in the current tree.
+All three are prebuilt from this same web build; the shell sources are kept in
+the `v2.0` tag rather than in the current tree, so the repository stays a plain
+static site you can drop on any server.
 
 <table>
   <tr>

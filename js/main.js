@@ -316,7 +316,7 @@ function openCoop(mode) {
     const bad = !coop.room && isLoopback(shareAddress());
     warn.classList.toggle('hidden', !bad);
     warn.textContent = bad
-      ? 'That address only works on this computer. Start the game with start-server and share the address it prints.'
+      ? 'That address only works on this computer. Serve the folder with tools/net-server.py and share the address it prints.'
       : '';
   }
   if (mode === 'host' && stored && !manual.value) manual.value = stored;
