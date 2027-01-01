@@ -5,7 +5,5 @@ tools/shots/
 __pycache__/
 dist/
 .secrets/
-android/assets/
-android/build/
 pc/webapp/
 pc/node_modules/

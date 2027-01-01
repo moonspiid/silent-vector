@@ -1,298 +1,183 @@
-# SILENT VECTOR — v2.0 (solo + co-op)
+<div align="center">
+  <img src="media/readme/hero.jpg" alt="Silent Vector — title screen with the six mission cards" width="100%">
+</div>
+
+<h3 align="center">Top-down infiltration, stealth and extraction.</h3>
+<p align="center">Six missions. One agent, or four on the same operation.</p>
 
 <p align="center">
-  <b><a href="https://moonspiid.github.io/silent-vector/">▶ PLAY IN THE BROWSER</a></b><br>
-  <sub>https://moonspiid.github.io/silent-vector/</sub>
+  <a href="https://moonspiid.github.io/silent-vector/">
+    <img src="https://img.shields.io/badge/PLAY%20IN%20THE%20BROWSER-39ff88?style=for-the-badge&labelColor=0b0f0d" alt="Play in the browser">
+  </a>
+  <a href="https://github.com/moonspiid/silent-vector/releases/latest">
+    <img src="https://img.shields.io/badge/DOWNLOAD%20v2.0-b9f5c9?style=for-the-badge&labelColor=0b0f0d" alt="Download the packages">
+  </a>
 </p>
 
 <p align="center">
-  <b><a href="https://github.com/moonspiid/silent-vector/releases/tag/v2.0">⬇ DOWNLOAD v2.0</a></b><br>
-  <sub>Android APK · Windows zip · Linux tar.gz</sub>
+  <img src="https://img.shields.io/badge/version-2.0-39ff88?labelColor=0b0f0d" alt="version 2.0">
+  <img src="https://img.shields.io/badge/players-1%20to%204-39ff88?labelColor=0b0f0d" alt="1 to 4 players">
+  <img src="https://img.shields.io/badge/web-android%20%C2%B7%20windows%20%C2%B7%20linux-39ff88?labelColor=0b0f0d" alt="web, Android, Windows, Linux">
+  <img src="https://img.shields.io/badge/install-none-39ff88?labelColor=0b0f0d" alt="nothing to install">
+  <img src="https://img.shields.io/badge/engine-canvas%202d%20%2B%20es%20modules-39ff88?labelColor=0b0f0d" alt="canvas 2D">
 </p>
 
-<p align="center">
-  <img src="media/title-v2.png" alt="Silent Vector title screen with the co-op entries on the button row" width="720">
-</p>
+---
 
-One game, two ways to play: the six missions **alone**, or **2 to 4 players**
-on one shared mission — no account, nothing to install. Open the link above,
-click **HOST CO-OP → ONLINE**, share the 4 character room code, done. On the
-same Wi-Fi you can skip the relay entirely by serving the game from the host
-machine (see **Same Wi-Fi** below).
+You are agent **VECTOR**. No backup, no cover. Walk into a guarded site, take
+what command needs, break what command does not, and get out before the alarm
+turns the map against you. Every mission fits in one screen and one coffee:
+learn the patrol, pick the knife over the gun, and leave with the whole crew
+alive.
 
-**What is new in 2.0**
+No account, no install, no download: open the link and it plays. The same build
+also runs as an **Android app** and as a **desktop app** for Windows and Linux.
 
-- **HOST CO-OP** and **JOIN CO-OP** now sit on the title button row, next to
-  SOUND and MUSIC, instead of floating above the title.
-- The address fills itself in: the join form uses the address the page was
-  loaded from, and the title shows **JOIN LIVE SESSION** when a host is already
-  waiting on that machine.
-- The lobby strip, the mission cards and the button row fit short windows and
-  phones in landscape without overlapping.
+<table>
+  <tr>
+    <td width="50%"><img src="media/readme/solo-citadel.jpg" alt="The Citadel, sabotaging the AA battery"></td>
+    <td width="50%"><img src="media/readme/coop-host.jpg" alt="Two agents on the same mission in co-op"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Solo</b> — six hand-built sites, light cones, one alarm bar between you and the exit.</sub></td>
+    <td align="center"><sub><b>Co-op</b> — two to four agents, one shared mission, live positions on the tacmap.</sub></td>
+  </tr>
+</table>
 
-<p align="center">
-  <img src="media/coop-lan.png" alt="Co-op lobby with the address to share" width="560">
-</p>
+## The loop
 
-This is a copy of the solo game
-[moonspiid/silent-vector](https://github.com/moonspiid/silent-vector) that now
-evolves on its own. **This repository is the game**: it holds both ways to
-play, so fixes and features land here once. The solo repository stays frozen
-as the 1.0 archive and is not touched.
+- **Infiltrate.** Guards sweep with visible light cones. Crouch to stay quiet,
+  sprint only when the nearest cone points the other way.
+- **Steal, sabotage, rescue.** Each site asks for two or three objectives:
+  files, a radio relay, an AA battery, a prisoner list. Most are done with a
+  held `E` while standing still — which is exactly when you are a target.
+- **Manage the noise.** A gunshot pulls every guard in earshot; a knife does
+  not. Alert level never fully resets, it only cools down.
+- **Extract.** Reaching the exit with the team alive is the only success.
+  A fallen agent can be revived; a dead one ends the run.
 
-## Play together
+## Co-op, online or on your street
 
-1. **On one computer** (the host), start the server:
+<table>
+  <tr>
+    <td width="62%"><img src="media/readme/coop-lobby.jpg" alt="Co-op lobby showing two agents in the roster"></td>
+    <td width="38%"><img src="media/readme/phone-title.jpg" alt="Silent Vector on a phone"></td>
+  </tr>
+</table>
 
-   - **Windows**: double-click `start-server.bat` in the game folder.
-   - **macOS / Linux**: in a terminal, in the game folder:
-
-     ```bash
-     python3 tools/net-server.py 12000
-     ```
-
-   A black window opens and prints an address such as
-   `http://192.168.1.20:12000/`. Keep that window open while you play;
-   closing it stops the session.
-
-   If Windows says Python is missing: install it from
-   <https://www.python.org/downloads/> and tick **Add python.exe to PATH** in
-   the installer, then run `start-server.bat` again.
-
-2. **On that same computer**, open the address in a browser and click
-   **HOST CO-OP** (it is on the title button row, next to SOUND and MUSIC). A
-   blue strip appears at the top with the address to share.
-
-3. **Everyone else** (PC, iPhone, Android…) opens the same address in a
-   browser, clicks **JOIN CO-OP** and presses **CONNECT** — the address is
-   already filled in. Without a local server, use **ONLINE** and share the room
-   code instead.
-
-4. The host picks the mission. Everybody deploys at the same time, from the
-   same start point, to the same extraction zone.
-
-Every device must be on the same Wi-Fi. No router setup, no account, no data
-leaving your network.
-
-### If the server does not start
-
-| Symptom | Fix |
-| --- | --- |
-| `'python' is not recognized` (Windows) | Python is not installed, or it was installed without **Add python.exe to PATH**. Reinstall with that box ticked. |
-| `Address already in use` | Another program uses port 12000. Run `python3 tools/net-server.py 12001` (and open `http://…:12001/`), or close the other program. |
-| Window opens then closes at once | Run `start-server.bat` from the folder that contains it; it must stay next to `index.html`. |
-| Page does not open on a phone | The phone must be on the same Wi-Fi. Allow Python through the Windows firewall on **private** networks. |
-
-### Two ways to connect
-
-The address in the browser bar decides which one you get, so there is nothing
-to switch:
-
-- **Same Wi-Fi** — open the address printed by `start-server`
-  (`http://192.168.1.20:12000`). The page talks straight to the host machine,
-  nothing leaves the network. The host sees **ADDRESS TO SHARE**, already
-  filled in, with a **COPY** button; everyone else opens that address and
-  presses **CONNECT**.
-- **Online** — open the public link. A secure page is not allowed to reach a
-  machine on the local network, so players pair through a 4 character **room
-  code** instead. Frames pass through a small relay on Cloudflare
-  (`tools/cloudflare/worker.js`, free tier, one Durable Object per room).
-  To test the online path from a local server, add `?online=1` to the URL.
-
-### Typing an address by hand
-
-- **Host**: the game reads the address from the machine running the server. If
-  that machine has several network cards (VPN, Docker, virtual adapters) the
-  detected address may be the wrong one — type your own in **ADDRESS TO SHARE
-  (OPTIONAL)** before hosting, or edit it later. It is remembered in the
-  browser.
-- **Client**: the host address field accepts an IP, `ip:port`, `http://…` or
-  `ws://…`. A bare IP reuses the port of the page you loaded the game from,
-  otherwise 12000.
-- Click the address in the top strip to copy it (clipboard), handy to paste in
-  a group chat.
-
-## What changes with several players
-
-<p align="center">
-  <img src="media/coop-mission.png" alt="Two agents in the same mission" width="560">
-</p>
-
-- The map keeps its size (52 × 36), it just holds more agents.
-- More guards: about 3 per player (6 in solo, 12 to 15 with 4 players).
-- Objectives, alarms and loot are shared: what one agent triggers, everyone
-  sees.
-- One common extraction: every living agent must stand in the zone at the same
-  time.
-- No pause: the run continues for everyone. `Esc` opens the tactical map; the
-  pause button only shows a message.
-- The tactical map (`T`) names every agent, and a red cross marks the spot
-  where an agent went down, on the map, on the minimap and on the edge of the
-  screen with the callsign and the distance.
-
-<p align="center">
-  <img src="media/coop-fall-map.png" alt="Tactical map: a red cross with the callsign where the ally fell" width="48%">
-  <img src="media/coop-fall-edge.png" alt="The fallen ally stays on the edge of the screen with its callsign and the distance" width="48%">
-</p>
-
-## Do the players meet in the mission?
-
-Yes. Both machines run the same mission and show every agent, with the other
-player's callsign over their head. Each keyboard drives its own agent; the
-host simulates and sends 20 snapshots a second, so both screens agree on where
-everybody is.
-
-<p align="center">
-  <img src="media/coop-host-view.png" alt="Host view: two agents in the same room, the other player tagged with their callsign" width="48%">
-  <img src="media/coop-client-view.png" alt="Client view: the same room from the second player, both agents visible" width="48%">
-</p>
-
-`tools/coop-meet.js` proves it: two browsers join, deploy, and the test checks
-that both see two agents at the same coordinates, that moving one keyboard moves
-that agent for the other player, and that each machine knows which agent is its
-own (11 checks).
-
-## Controls
-
-| Action | Keyboard / mouse |
-| --- | --- |
-| Move | WASD / ZQSD / arrows |
-| Aim | Mouse |
-| Fire / knife strike | Left click |
-| Reload | R |
-| Interact (loot, sabotage) | hold E, standing still |
-| Switch weapon | 1 knife · 2 SD pistol · 3 MP5 · wheel |
-| Sprint (loud) | Shift |
-| Crouch (quiet) | Ctrl or C |
-| Tactical map | T, or click the minimap |
-| Leave the session | Esc (back to the title) |
-
-On phone the game is **landscape only**. Left stick moves; tap or drag on the
-right side to aim and fire; ACTION / RELOAD / CROUCH / WEAPON / PAUSE buttons.
-
-## Good to know
-
-- The run is simulated on the host device. If the host closes the tab or
-  switches away, the game pauses for everyone: keep it in the foreground.
-- If the host leaves, the session ends and the other players go back to the
-  title.
-- 4 players maximum.
-- Solo progress stays separate: co-op does not unlock solo missions.
+- **Over the internet.** `HOST CO-OP → ONLINE` prints a four-letter room code.
+  Anyone who has that code joins with `JOIN CO-OP`. Traffic goes through a
+  small public relay that carries game data only — there is no voice chat and
+  no account.
+- **On the same Wi-Fi.** `HOST CO-OP → LAN` gives a local address; peers on
+  the network open it in a browser. Nothing leaves the room and the session is
+  a few milliseconds faster.
+- **Up to four agents.** The host device runs the simulation and streams 20
+  snapshots per second; clients send only their input. If the host leaves, the
+  session closes and everyone else returns to the title.
+- **Co-op is separate from solo.** Missions unlocked in solo stay unlocked in
+  solo; a co-op evening does not carry progress over.
 
 ## Missions
 
-| # | Mission | Setting |
-| --- | --- | --- |
-| 01 | KILO OUTPOST | militia transit outpost |
-| 02 | RADAR STATION | coastal radar yard |
-| 03 | THE VAULT | buried archive |
-| 04 | HARBOR NIGHT | container port |
-| 05 | IRON BUNKER | underground command bunker |
-| 06 | THE CITADEL | fortress HQ |
+| # | Site | Setting | Objectives |
+|:-:|---|---|:-:|
+| 01 | **Kilo Outpost** | militia transit outpost | 2 |
+| 02 | **Radar Station** | coastal radar yard | 3 |
+| 03 | **The Vault** | buried archive | 3 |
+| 04 | **Harbor Night** | container port | 3 |
+| 05 | **Iron Bunker** | underground command bunker | 3 |
+| 06 | **The Citadel** | fortress HQ | 4 |
 
-## Sound
+## Controls
 
-Everything is synthesized in WebAudio (no external files): shots, footsteps,
-reloads, impacts, alarms, pickups. Each mission has its own music, slightly
-louder when a guard spots you. SOUND / MUSIC on the title screen.
+| Action | Keyboard and mouse | Touch (landscape) |
+|---|---|---|
+| Move | `WASD` / `ZQSD` / arrows | left stick |
+| Aim | mouse | tap or drag on the right side |
+| Fire / knife | left click | `FIRE` |
+| Reload | `R` | `R` |
+| Interact (loot, sabotage) | hold `E`, standing still | `E` |
+| Weapons | `1` knife · `2` pistol · `3` SMG · wheel | `WEAPON` |
+| Sprint (loud) | `Shift` | stick pushed to the rim |
+| Crouch (quiet) | `Ctrl` or `C` | `C` |
+| Tactical map | `T`, or click the minimap | tap the minimap |
+| Leave the session | `Esc` | `PAUSE` |
 
-Music: Kevin MacLeod (incompetech.com), licensed under Creative Commons
-Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
+## Under the hood
 
-## Tech
+- HTML5 **canvas 2D** and **ES modules**, no bundler, no framework, no build
+  step: the files you read are the files that run.
+- Simulation at a fixed 60 Hz, rendering at the display rate with
+  interpolation, so 120 Hz and 144 Hz screens draw every frame instead of
+  repeating one twice.
+- Guards, vision cones, hearing and pathfinding run on the host only; a client
+  never simulates a guard.
+- Audio is synthesized in WebAudio — no music or sound files to download.
+  Music by **Kevin MacLeod** (incompetech.com), CC BY 4.0.
+- Measured on a headless browser with software rendering (pessimistic):
+  **60 fps** solo, **60 fps** as co-op host at 11% script time, about 30 KB/s
+  uploaded for four players.
 
-- HTML5 Canvas 2D and ES modules, no build step.
-- `tools/net-server.py` (Python standard library only, no dependency) serves
-  the files and relays messages over a WebSocket at `/ws`.
-- The host's browser runs the simulation and sends 20 snapshots per second
-  (about 600 bytes each, 12 KB/s per client); clients send their input 30
-  times per second (4.6 KB/s) and interpolate the rendering. Four players
-  therefore cost the host about 35 KB/s up.
-- Guard behaviour, vision cones and pathfinding stay server-free: only the
-  host computes them.
-- The canvas is capped at 1.5x pixel density under 760 px wide and 2x above,
-  so a 3x phone does not rasterise three million pixels per frame.
-- The world is simulated at 60 Hz, but the screen is drawn at the display
-  rate: on a 120 or 144 Hz screen the renderer draws between the last two
-  steps, so motion is smooth on every frame instead of repeating twice.
-  `tools/hz-check.js` drives a 120 Hz clock and gets 240 distinct positions
-  for 120 steps.
+## Run it yourself
 
-## Is it heavy?
+Any static file server works for solo. For co-op on a local network, use the
+bundled relay — Python standard library only, nothing to install:
 
-`tools/perf-check.js` drives Chromium and reports display frame rate, main
-thread script time, socket traffic and the snapshot size, solo and in co-op:
-
-```
-solo 1280x720          60 fps   script  9%   (nothing on the wire)
-solo phone 390x844@3x  60 fps   script  7%
-co-op host 1280x720    60 fps   script 11%   in 4.7 KB/s   out 30 snapshots/s
-co-op client 1280x720  60 fps   script 11%   in 12.0 KB/s  out 19 inputs/s
-```
-
-Script time is the share of the frame spent in JavaScript, so there is room
-left on a slower machine. Measured with software rendering in a headless
-browser: a real GPU phone does better, and the numbers above are the pessimistic
-case.
-
-## The same game as an app
-
-One web build, two thin shells, nothing rewritten. `android/` wraps the pages in
-a WebView, `pc/` wraps them in Electron; both load the same `index.html` with
-`?online=1`, so HOST CO-OP and JOIN CO-OP use the public relay exactly like the
-web version. The relay carries game data only, there is no voice chat and
-nothing is installed alongside.
-
-`tools/build-apps.sh` produces the three packages, and they are attached to the
-[v2.0 release](https://github.com/moonspiid/silent-vector/releases/tag/v2.0):
-
-```
-SilentVector-Android-v2.0.apk       9.5 MB   minSdk 24, targetSdk 34, INTERNET + ACCESS_NETWORK_STATE
-SilentVector-Linux-x64.tar.gz       111 MB   Electron 33, no install needed, run "Silent Vector"
-SilentVector-Windows-x64.zip        120 MB   Electron 33, run "Silent Vector.exe"
+```bash
+python3 tools/net-server.py 12000     # prints http://<your-lan-ip>:12000/
 ```
 
-Android build notes: no Gradle. `android/build.sh` runs `aapt2 → javac → d8 →
-zip → zipalign → apksigner` and needs JDK 17 plus the SDK 34 build tools. The
-WebView serves the bundled assets through `shouldInterceptRequest`, so the
-pages load from `https://appassets.androidplatform.net` and keep a secure
-origin. `android/sync-assets.sh` copies `index.html`, `css/`, `js/` and
-`assets/` into `android/assets`.
+Windows players can double-click `start-server.bat`. On a host reachable from
+the internet, the same script serves the pages and relays the session; pass
+`?relay=wss://your-own-relay/ws` to point the game somewhere else.
 
-The APK is signed with a 4096-bit RSA key, certificate `CN=moonspiid`, alias
-`silent-vector`, valid until 2054. The keystore and its password file stay
-outside the repository; the build reads them from `SV_KEYSTORE` and
-`SV_PASSFILE` (default `/workspace/sv-secrets/`). Never commit them.
+## Packages
 
-Desktop build notes: `pc/main.js` starts a loopback HTTP server for the assets
-(`file://` blocks ES modules) and opens a 1280x720 window. `pc/set-win-icon.js`
-stamps the icon and the version strings into the Windows exe with `resedit`,
-so no Wine is needed on Linux.
+One build, three thin shells. The installable files are attached to the
+[latest release](https://github.com/moonspiid/silent-vector/releases/latest):
 
-## Verification scripts
+| Package | Size | Notes |
+|---|---:|---|
+| `SilentVector-Android-v2.0.apk` | 9.5 MB | WebView shell, Android 7.0+, no Play Store, no tracking |
+| `SilentVector-Windows-x64.zip` | 120 MB | Electron, unzip and run `Silent Vector.exe` |
+| `SilentVector-Linux-x64.tar.gz` | 111 MB | Electron, extract and run `Silent Vector` |
 
-End-to-end checks drive Chromium through `puppeteer-core`.
+The desktop packages are built from this repository with
+`tools/build-apps.sh`. The Android package is prebuilt: its build scripts are
+kept in the `v2.0` tag rather than in the current tree.
+
+## Tests
+
+End-to-end checks drive real Chromium through `puppeteer-core`; there are no
+mocks and no unit-test doubles.
 
 ```bash
 npm i puppeteer-core
-NODE_PATH=./node_modules node tools/game.js      # full solo run
-NODE_PATH=./node_modules node tools/ai.js        # noise, alarm, chase, A*
+
+NODE_PATH=./node_modules node tools/game.js      # a full solo run
+NODE_PATH=./node_modules node tools/ai.js        # noise, alarm, chase, pathfinding
 NODE_PATH=./node_modules node tools/touch.js     # touch, landscape, auto-aim
 NODE_PATH=./node_modules node tools/stages.js    # every mission loads
 
-# co-op: start the server first
-python3 tools/net-server.py 12021 &
+python3 tools/net-server.py 12021 &              # co-op
 COOP_URL=http://127.0.0.1:12021/ NODE_PATH=./node_modules node tools/coop.js         # 28 checks
-COOP_URL=http://127.0.0.1:12021/ NODE_PATH=./node_modules node tools/coop-mobile.js  # 9 checks, two phones
-COOP_URL=http://127.0.0.1:12021/ NODE_PATH=./node_modules node tools/coop-meet.js   # do both players see each other
-COOP_URL=http://127.0.0.1:12021/ NODE_PATH=./node_modules node tools/coop-fall.js   # a fallen ally stays on the map
-GAME_URL=http://127.0.0.1:12021/ NODE_PATH=./node_modules node tools/hz-check.js    # 120 Hz interpolation
-NODE_PATH=./node_modules node tools/perf-check.js                                    # frame rate and traffic
+COOP_URL=http://127.0.0.1:12021/ NODE_PATH=./node_modules node tools/coop-mobile.js  # two phones
+COOP_URL=http://127.0.0.1:12021/ NODE_PATH=./node_modules node tools/coop-meet.js    # both players on screen
+COOP_URL=http://127.0.0.1:12021/ NODE_PATH=./node_modules node tools/coop-fall.js    # a downed ally
+
+node tools/perf-check.js                         # frame rate and traffic
+node tools/readme-shots.js                       # regenerate the images above
 ```
 
-`tools/perf-check.js` also accepts `COOP_URL=https://moonspiid.github.io/silent-vector/`
-to measure through the public relay.
+The public relay can be checked without a local server:
 
-`tools/shots.js` regenerates screenshots into `tools/shots/` (git-ignored).
+```bash
+COOP_URL=https://moonspiid.github.io/silent-vector/ NODE_PATH=./node_modules node tools/coop-online.js
+```
 
-Copyright © 2026 [moonspiid](https://twitter.com/moonspiid).
+---
+
+<p align="center">
+  <sub>© 2026 <a href="https://twitter.com/moonspiid">moonspiid</a> · v2.0 · solo + co-op · built for the browser first</sub>
+</p>

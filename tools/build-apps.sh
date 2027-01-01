@@ -1,18 +1,11 @@
 #!/usr/bin/env bash
-# Builds the three installable packages from this one web build:
-#   dist/SilentVector-Android-v2.0.apk        signed, WebView shell
+# Builds the desktop packages from this one web build:
 #   dist/SilentVector-Linux-x64.tar.gz       Electron
 #   dist/SilentVector-Windows-x64.zip        Electron
-# Needs: JDK 17, Android SDK 34, node_modules in pc/.
+# Needs: node_modules in pc/. The signed APK is published in the release; its
+# sources live in the v2.0 tag.
 cd "$(dirname "$0")/.." || exit 1
-export JAVA_HOME="${JAVA_HOME:-/workspace/tools/jdk-17.0.21.1+2}"
-export ANDROID_HOME="${ANDROID_HOME:-/workspace/tools/android-sdk}"
-export PATH="$JAVA_HOME/bin:$PATH"
 VERSION="2.0"
-
-echo "== android"
-bash android/sync-assets.sh || exit 1
-bash android/build.sh || exit 1
 
 echo "== electron"
 bash pc/sync-webapp.sh || exit 1
@@ -38,4 +31,4 @@ with zipfile.ZipFile('dist/SilentVector-Windows-x64.zip', 'w', zipfile.ZIP_DEFLA
 PY
 
 echo "== result"
-ls -lh dist/SilentVector-*.apk dist/SilentVector-*.tar.gz dist/SilentVector-*.zip
+ls -lh dist/SilentVector-*.tar.gz dist/SilentVector-*.zip
