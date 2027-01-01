@@ -66,7 +66,10 @@ also runs as an **Android app** and as a **desktop app** for Windows and Linux.
 </table>
 
 - **Over the internet.** `HOST CO-OP → ONLINE` prints a four-letter room code.
-  Anyone who has that code joins with `JOIN CO-OP`. Traffic goes through a
+  Anyone who has that code joins with `JOIN CO-OP`. The code is a room name, not
+  a password: pick your own if you want one that is hard to guess. A room holds
+  the host and three agents, and both relays refuse the fifth socket. Traffic
+  goes through a
   small public relay that carries game data only — there is no voice chat and
   no account.
 - **On the same Wi-Fi.** `HOST CO-OP → LAN` gives a local address; peers on
@@ -113,8 +116,10 @@ also runs as an **Android app** and as a **desktop app** for Windows and Linux.
   repeating one twice.
 - Guards, vision cones, hearing and pathfinding run on the host only; a client
   never simulates a guard.
-- Audio is synthesized in WebAudio — no music or sound files to download.
-  Music by **Kevin MacLeod** (incompetech.com), CC BY 4.0.
+- Shots, footsteps and the radio beeps are synthesized in WebAudio, so there are
+  no sound effect files. The six soundtracks do ship, one per operation, in
+  `assets/music/` (8.9 MB of MP3, CC BY 4.0, music by **Kevin MacLeod**,
+  incompetech.com); the title screen fetches none of them.
 - Measured on a headless browser with software rendering (pessimistic):
   **60 fps** solo, **60 fps** as co-op host at 11% script time, about 30 KB/s
   uploaded for four players.

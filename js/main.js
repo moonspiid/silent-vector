@@ -37,7 +37,8 @@ const coop = new Coop(game, {
   onError: (code) => {
     if (connecting) return;
     const msg = code === 'HOST_TAKEN' ? 'A SESSION IS ALREADY RUNNING HERE'
-      : code === 'NO_HOST' ? 'NO SESSION ON THAT ADDRESS' : String(code);
+      : code === 'NO_HOST' ? 'NO SESSION ON THAT ADDRESS'
+      : code === 'FULL' ? 'THIS SESSION ALREADY HAS FOUR PLAYERS' : String(code);
     setCoopStatus(msg);
   },
   onDisconnected: () => {
@@ -61,6 +62,16 @@ const screens = {
 function show(name) {
   for (const key of Object.keys(screens)) {
     screens[key].classList.toggle('hidden', key !== name);
+  }
+}
+
+// storage can throw outright (private mode, blocked cookies): never let a
+// remembered name or address take the whole screen down
+function storeGet(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch (e) {
+    return null;
   }
 }
 
@@ -264,7 +275,7 @@ function applyNetMode() {
   const isHost = coopMode === 'host';
   document.getElementById('coopCodeRow').classList.toggle('hidden', !online);
   document.getElementById('coopAddrRow').classList.toggle('hidden', online || isHost);
-  const stored = localStorage.getItem('sv-coop-share') || '';
+  const stored = storeGet('sv-coop-share') || '';
   document.getElementById('coopShareAuto').classList.toggle('hidden', online || !isHost || !!stored);
   document.getElementById('coopShareRow').classList.toggle('hidden', online || !isHost || !stored);
   const code = document.getElementById('coopCode');
@@ -288,7 +299,7 @@ function detectedAddr() {
 }
 
 function shareAddress() {
-  return localStorage.getItem('sv-coop-share') || detectedAddr();
+  return storeGet('sv-coop-share') || detectedAddr();
 }
 
 function isLoopback(addr) {
@@ -309,7 +320,7 @@ function openCoop(mode) {
   setCoopStatus('');
   document.getElementById('coopTitle').textContent = mode === 'host' ? 'HOST A SESSION' : 'JOIN A SESSION';
   const manual = document.getElementById('coopShareAddr');
-  const stored = localStorage.getItem('sv-coop-share') || '';
+  const stored = storeGet('sv-coop-share') || '';
   document.getElementById('coopShareAutoVal').textContent = shareAddress();
   const warn = document.getElementById('coopShareWarn');
   if (warn) {
@@ -324,7 +335,7 @@ function openCoop(mode) {
   const addr = document.getElementById('coopAddr');
   if (mode === 'join' && !addr.value) addr.value = location.host;
   const name = document.getElementById('coopName');
-  if (!name.value) name.value = localStorage.getItem('sv-coop-name') || (game.touch ? 'AGENT' : 'VECTOR');
+  if (!name.value) name.value = storeGet('sv-coop-name') || (game.touch ? 'AGENT' : 'VECTOR');
   show('coop');
 }
 

@@ -4,6 +4,10 @@
 // between the sockets of one room. One Durable Object per room code, so idle
 // rooms cost nothing and players never see another session.
 
+const MAX_PLAYERS = 4;      // host plus three agents, the same cap as the LAN server
+const MAX_BYTES = 4096;     // a snapshot is ~600 bytes
+const MAX_MSGS_PER_SEC = 240;
+
 function send(ws, obj) {
   try { ws.send(JSON.stringify(obj)); } catch (e) { /* socket already gone */ }
 }
@@ -44,13 +48,28 @@ export class Hub {
   }
 
   webSocketMessage(ws, raw) {
+    const size = typeof raw === 'string' ? raw.length : (raw.byteLength || 0);
+    if (size > MAX_BYTES) {
+      try { ws.close(1009, 'too big'); } catch (e) { /* already closed */ }
+      return;
+    }
     let msg;
     try {
       msg = JSON.parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw));
     } catch (e) {
       return;
     }
+    if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string') return;
     const me = this.meta(ws);
+    const now = Date.now();
+    const window = now - (me.win || 0) > 1000
+      ? { win: now, hits: 1 }
+      : { win: me.win, hits: (me.hits || 0) + 1 };
+    if (window.hits > MAX_MSGS_PER_SEC) {
+      try { ws.close(1008, 'flood'); } catch (e) { /* already closed */ }
+      return;
+    }
+    this.patch(ws, window);
     const t = msg.t;
 
     if (t === 'host') {
@@ -64,6 +83,7 @@ export class Hub {
     if (t === 'join') {
       const host = this.hostSocket();
       if (!host) { send(ws, { t: 'error', msg: 'NO_HOST' }); return; }
+      if (this.roster().length >= MAX_PLAYERS) { send(ws, { t: 'error', msg: 'FULL' }); return; }
       this.patch(ws, { joined: true, name: String(msg.name || 'AGENT').slice(0, 14) });
       send(ws, { t: 'hello', id: me.id, players: this.roster() });
       send(host, { t: 'peer', id: me.id, name: this.meta(ws).name });
@@ -72,7 +92,7 @@ export class Hub {
 
     if (t === 'in') {
       const host = this.hostSocket();
-      if (host && host !== ws) {
+      if (host && host !== ws && me.joined && msg.d && typeof msg.d === 'object') {
         msg.from = me.id;
         send(host, msg);
       }
@@ -80,7 +100,7 @@ export class Hub {
     }
 
     if (t === 'snap' || t === 'lobby' || t === 'start' || t === 'end' || t === 'say') {
-      if (!me.isHost) return;
+      if (!me.isHost || !me.joined) return;
       for (const s of this.sockets()) if (s !== ws) send(s, msg);
       return;
     }

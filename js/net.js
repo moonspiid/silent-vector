@@ -140,6 +140,11 @@ export class Coop {
     this.myId = msg.id;
     this.room = opts.room || '';
     this.roster = msg.players || [];
+    // a relay that predates the player cap still lets us in: walk away instead
+    if (this.roster.length > MAX_PLAYERS) {
+      this.leave();
+      throw new Error('FULL');
+    }
     return { id: this.myId, roster: this.roster };
   }
 
@@ -197,8 +202,11 @@ export class Coop {
   }
 
   onMessage(raw) {
+    if (typeof raw === 'string' && raw.length > 200000) return;
     let msg;
     try { msg = JSON.parse(raw); } catch (e) { return; }
+    // a relay is a stranger: only act on well formed envelopes
+    if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string') return;
     const waiter = this.waiters[msg.t];
     if (waiter) waiter(msg);
     switch (msg.t) {

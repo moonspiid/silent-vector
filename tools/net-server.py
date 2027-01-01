@@ -19,10 +19,15 @@ import sys
 import threading
 import time
 import http.server
+from urllib.parse import unquote, urlsplit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 12000
 GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
+
+MAX_PLAYERS = 4          # host plus three agents
+MAX_FRAME = 64 * 1024    # a snapshot is ~600 bytes; anything near this is abuse
+MAX_MSGS_PER_SEC = 240   # the host sends 20 snaps/s, a client 30 inputs/s
 
 
 def lan_ip():
@@ -51,7 +56,10 @@ class Peer:
         self.id = 0
         self.name = ''
         self.is_host = False
+        self.joined = False
         self.alive = True
+        self.window_start = 0.0
+        self.window_count = 0
         self.lock = threading.Lock()
 
     def send(self, obj):
@@ -114,13 +122,13 @@ class Hub:
         elif self.host:
             self.host.send({'t': 'peer-left', 'id': peer.id})
 
-    def clients(self):
+    def clients(self, exclude=None):
         with self.lock:
-            return [p for p in self.peers.values() if not p.is_host]
+            return [p for p in self.peers.values() if p.joined and not p.is_host and p is not exclude]
 
     def roster(self):
         with self.lock:
-            return [{'id': p.id, 'name': p.name} for p in self.peers.values()]
+            return [{'id': p.id, 'name': p.name} for p in self.peers.values() if p.joined]
 
 
 HUB = Hub()
@@ -128,6 +136,18 @@ HUB = Hub()
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=ROOT, **kwargs)
+
+    def translate_path(self, path):
+        # belt and braces: never hand out a file that resolves outside the repo
+        target = super().translate_path(path)
+        root = os.path.realpath(ROOT)
+        real = os.path.realpath(target)
+        if real != root and not real.startswith(root + os.sep):
+            return os.path.join(root, 'index.html')
+        return target
 
     def log_message(self, fmt, *args):
         if '/ws' in self.path:
@@ -150,8 +170,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path.split('?')[0] == '/ws':
             self.do_ws()
             return
-        # dotfiles (.git, .secrets) must never leave the machine
-        if any(part.startswith('.') for part in self.path.split('?')[0].split('/')):
+        # dotfiles (.git, .secrets) must never leave the machine. The check runs
+        # on the decoded path: "/%2egit/config" must not slip past it.
+        clean = unquote(urlsplit(self.path).path)
+        if '\x00' in clean or any(part.startswith('.') for part in clean.split('/')):
             self.send_error(404, 'Not Found')
             return
         super().do_GET()
@@ -194,7 +216,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 n = struct.unpack('>H', rf.read(2))[0]
             elif n == 127:
                 n = struct.unpack('>Q', rf.read(8))[0]
-            mask = rf.read(4) if masked else b'\0\0\0\0'
+            if not masked or n > MAX_FRAME:
+                break
+            peer.window_count += 1
+            now = time.time()
+            if now - peer.window_start >= 1.0:
+                peer.window_start = now
+                peer.window_count = 1
+            elif peer.window_count > MAX_MSGS_PER_SEC:
+                break
+            mask = rf.read(4)
             data = bytearray(rf.read(n))
             for i in range(n):
                 data[i] ^= mask[i & 3]
@@ -214,24 +245,37 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.handle_msg(peer, msg)
 
     def handle_msg(self, peer, msg):
+        if not isinstance(msg, dict):
+            return
         t = msg.get('t')
+        if not isinstance(t, str):
+            return
         if t == 'host':
             if HUB.host is not None and HUB.host is not peer:
                 peer.send({'t': 'error', 'msg': 'HOST_TAKEN'})
                 return
             peer.is_host = True
+            peer.joined = True
             peer.name = str(msg.get('name') or 'HOST')[:14]
             HUB.host = peer
             peer.send({'t': 'hosted', 'id': peer.id, 'ip': lan_ip(), 'port': PORT,
                        'players': HUB.roster()})
         elif t == 'join':
             peer.name = str(msg.get('name') or 'AGENT')[:14]
-            peer.send({'t': 'hello', 'id': peer.id, 'players': HUB.roster()})
-            if HUB.host:
-                HUB.host.send({'t': 'peer', 'id': peer.id, 'name': peer.name})
-            else:
+            host = HUB.host
+            if host is None:
+                # no hello: a client must never believe it is in a session
                 peer.send({'t': 'error', 'msg': 'NO_HOST'})
+                return
+            if len(HUB.clients(exclude=peer)) + 2 > MAX_PLAYERS:
+                peer.send({'t': 'error', 'msg': 'FULL'})
+                return
+            peer.joined = True
+            peer.send({'t': 'hello', 'id': peer.id, 'players': HUB.roster()})
+            host.send({'t': 'peer', 'id': peer.id, 'name': peer.name})
         elif t == 'in':
+            if not peer.joined or not isinstance(msg.get('d'), dict):
+                return
             if HUB.host and HUB.host is not peer:
                 msg['from'] = peer.id
                 HUB.host.send(msg)
